@@ -176,9 +176,9 @@ artículo y medir el acuerdo entre la IA y los ingenieros con casos reales.
 
 | Nombre | Rol |
 |---|---|
-| Jherson | Backend, agentes de IA e infraestructura (Supabase, Render) |
+| Jherson Cahuana| Backend, agentes de IA e infraestructura (Supabase, Render) |
 | Nicole Morales | App del ciudadano |
-| José | Panel del ingeniero (validación sin conexión) y entrega |
+| José Corcuera  | Panel del ingeniero (validación sin conexión) y entrega |
 
 ## 7. Demo
 
