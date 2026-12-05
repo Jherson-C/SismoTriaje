@@ -412,7 +412,7 @@ function Pruebalo() {
       </p>
       {APK_URL && (
         <div className="mb-6 flex flex-wrap items-center gap-5 rounded-3xl bg-white p-6 text-slate-900">
-          {/* qr-apk.png apunta a https://sismotriaje.netlify.app/sismotriaje.apk */}
+          {/* qr-apk.png apunta a https://sismotriaje-landing.onrender.com/sismotriaje.apk */}
           <img src="/qr-apk.png" alt="Código QR para descargar el APK de Android" className="h-32 w-32 rounded-2xl ring-1 ring-slate-200 p-1.5"
             onError={(ev) => { ev.currentTarget.style.display = 'none' }} />
           <div className="space-y-2">
