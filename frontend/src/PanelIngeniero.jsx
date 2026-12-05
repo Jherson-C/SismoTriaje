@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { esIngeniero, supabase, useSesion } from "./supabase.js";
+import { useOfflineIngeniero } from "./offlineSync.js";
 
 // ==========================================
 // CONFIGURACIÓN
@@ -367,7 +368,7 @@ function Seccion({ titulo, children }) {
   );
 }
 
-function DetalleCaso({ caso, onGuardado }) {
+function DetalleCaso({ caso, onGuardado, encolarAccion }) {
   const detalle = caso.detalle || {};
   const [fotos, setFotos] = useState(null); // null = cargando
   const [nivel, setNivel] = useState(caso.nivel_ingeniero || caso.nivel);
@@ -384,11 +385,18 @@ function DetalleCaso({ caso, onGuardado }) {
   }, [caso.fotos]);
 
   const validar = async () => {
+    const cambios = { estado: "revisado", nivel_ingeniero: nivel, nota: nota.trim() || null };
+    if (!navigator.onLine) {
+      // Sin red (zona del sismo): se guarda en la cola y se envía al volver la conexión
+      encolarAccion({ tipo: "VALIDAR_REPORTE", incidenciaId: caso.id, payload: cambios });
+      onGuardado({ ...caso, ...cambios });
+      return;
+    }
     setGuardando(true);
     setError("");
     const { data, error } = await supabase
       .from("reportes")
-      .update({ estado: "revisado", nivel_ingeniero: nivel, nota: nota.trim() || null })
+      .update(cambios)
       .eq("id", caso.id)
       .select()
       .single();
@@ -582,6 +590,7 @@ export default function Panel() {
     [reportes, modo, estado]
   );
   const casoActivo = cola.find((r) => r.id === casoIdSeleccionado) || cola[0] || null;
+  const { enLinea, pendientes, sincronizando, encolarAccion } = useOfflineIngeniero(ingeniero ? supabase : null);
 
   if (sesion === undefined) {
     return <main className="min-h-dvh bg-slate-100" />;
@@ -637,6 +646,16 @@ export default function Panel() {
         </div>
       </header>
 
+      {(!enLinea || pendientes.length > 0) && (
+        <p className="mx-4 mt-4 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+          {!enLinea ? "Sin conexión: tus validaciones se guardan en este equipo. " : ""}
+          {pendientes.length > 0 &&
+            (sincronizando
+              ? "Enviando validaciones pendientes..."
+              : `${pendientes.length} validación(es) por enviar cuando vuelva la conexión.`)}
+        </p>
+      )}
+
       {error && <p className="mx-4 mt-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">{error}</p>}
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
@@ -651,7 +670,7 @@ export default function Panel() {
         <section className="lg:col-span-7 space-y-4">
           <MapaIncidencias cola={cola} casoActivo={casoActivo} onSeleccionar={setCasoIdSeleccionado} />
           {casoActivo ? (
-            <DetalleCaso key={casoActivo.id} caso={casoActivo} onGuardado={reemplazar} />
+            <DetalleCaso key={casoActivo.id} caso={casoActivo} onGuardado={reemplazar} encolarAccion={encolarAccion} />
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
               Selecciona un caso de la cola.
