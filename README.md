@@ -56,6 +56,8 @@
   ```
   Abrir http://localhost:5173 (ciudadano) y http://localhost:5173/panel (ingeniero). Para probar en el celular usar
   `npm run build` y `npm run preview` (con `npm run dev` la página se recarga al abrir la cámara).
+  APK de Android (requiere JDK 21 y Android SDK), desde `frontend/`: `npm run build:apk` y luego
+  `cd android; .\gradlew.bat assembleDebug` -> `android/app/build/outputs/apk/debug/app-debug.apk`.
   Contrato de la API: [docs/api.md](docs/api.md) · Esquema de base de datos: [docs/supabase.sql](docs/supabase.sql).
 
 ## 3. Uso de IA — criterio C (15 puntos)
@@ -97,7 +99,7 @@
 |---|---|---|
 | FastAPI, Uvicorn, python-multipart, httpx, python-dotenv, Pillow, supabase-py, pytest | Librerías abiertas de PyPI (MIT, BSD, HPND, Apache-2.0 según cada una) | Sí |
 | React, Vite, Tailwind CSS, vite-plugin-pwa, @supabase/supabase-js, Leaflet, lucide-react | Librerías abiertas de npm (MIT, BSD-2-Clause, ISC según cada una) | Sí |
-| APK de Android generado con PWABuilder (Trusted Web Activity de Google / Bubblewrap) | PWABuilder (MIT) y Bubblewrap (Apache-2.0); el APK envuelve la app web publicada | Sí |
+| Capacitor (@capacitor/core, cli, android) y Gradle | Capacitor (MIT), Gradle (Apache-2.0): empaquetan la app web dentro del APK de Android | Sí |
 | Mapas de OpenStreetMap | © colaboradores de OpenStreetMap (ODbL) | Sí |
 | Catálogo de sismos del USGS (API FDSN), usado en la landing | Datos públicos del Servicio Geológico de EE. UU. (dominio público) | Sí |
 | Cifras de la landing | GRADE para ADI Perú (2024), INDECI vía Andina y Norma E.030; cada cifra enlaza su fuente | Sí |

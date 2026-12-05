@@ -30,6 +30,8 @@ Thumbs.db
 .netlify
 dist-landing/
 !frontend/.env.landing
+dist-apk/
+!frontend/.env.apk
 # Llave de firma del APK (PWABuilder): nunca al repositorio
 *.keystore
 signing-key-info.txt

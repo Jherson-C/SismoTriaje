@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SismoTriaje</string>
+    <string name="title_activity_main">SismoTriaje</string>
+    <string name="package_name">pe.sismotriaje.app</string>
+    <string name="custom_url_scheme">pe.sismotriaje.app</string>
+</resources>
