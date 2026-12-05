@@ -18,7 +18,7 @@ const APP_URL = import.meta.env.VITE_APP_URL || ''
 const APK_URL = import.meta.env.VITE_APK_URL
 
 const SECCIONES = [['problema', 'Por qué importa'], ['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['tecnologia', 'Tecnología'],
-  ['en-vivo', 'En vivo'], ['equipo', 'Equipo']]
+  ['en-vivo', 'En vivo'], ['pruebalo', 'Guía de prueba'], ['equipo', 'Equipo']]
 
 export default function Landing() {
   return (
@@ -223,7 +223,7 @@ function SismosEnVivo() {
 
 function ComoFunciona() {
   const pasos = [
-    [Camera, 'El ciudadano envía fotos', 'Desde el celular y sin cuenta: fotos del daño o de su casa y 4 preguntas rápidas.'],
+    [Camera, 'El ciudadano envía fotos', 'Desde el celular, con cuenta opcional: fotos del daño o de su casa y unas preguntas rápidas.'],
     [BrainCircuit, 'Dos agentes de IA analizan', 'Uno describe lo que se ve. El otro clasifica, explica y elige la norma de un catálogo fijo.'],
     [UserCheck, 'El ingeniero decide', 'Recibe los casos ordenados por prioridad en un panel con mapa, y los confirma o corrige.'],
   ]
@@ -248,7 +248,7 @@ function ComoFunciona() {
 function Momentos() {
   const momentos = [
     [Home, 'Antes', 'Prevenir', 'Vulnerabilidad baja, media o alta y un plan de acción: qué reforzar y su costo relativo.'],
-    [Siren, 'Durante', 'Protegerse', 'Qué hacer mientras tiembla y los números de emergencia a un toque.'],
+    [Siren, 'Durante', 'Protegerse', 'Modo pánico con silbato y linterna, detector de movimiento del celular y los números de emergencia a un toque.'],
     [ClipboardCheck, 'Después', 'Responder', 'Semáforo leve, moderado o severo: si puedes volver a entrar y la prioridad de tu caso.'],
   ]
   return (
@@ -275,7 +275,7 @@ function Tecnologia() {
     ['Fórmula de prioridad', 'Reglas fijas', 'Prioridad 0–100 con cada motivo a la vista. No la decide la IA.'],
     ['FastAPI en Render', 'Backend', 'Valida las fotos, les quita los metadatos y limita los envíos por IP.'],
     ['Supabase', 'Base de datos y tiempo real', 'Los casos llegan al instante al panel; fotos en un bucket privado.'],
-    ['React + PWA en Vercel', 'App web instalable', 'Funciona en cualquier celular; también como APK de Android.'],
+    ['React + PWA en Netlify', 'App web instalable', 'Funciona en cualquier celular (Android o iPhone) desde el navegador.'],
     ['Leaflet + OpenStreetMap', 'Mapa', 'Ubicación opcional y redondeada a ~100 m para priorizar zonas.'],
   ]
   return (
@@ -332,9 +332,45 @@ function EnVivo() {
   )
 }
 
+// Guía para el jurado: cada paso dice qué hacer y qué se debe ver
+const GUIA = [
+  ['Ciudadano · Después del sismo', [
+    'Abre la app en el celular (código QR) y toca DESPUÉS.',
+    'Toma una foto de un muro con grietas, o usa la muestra "Grieta en X".',
+    'Responde las preguntas (personas dentro, gas, inclinación, puertas) y toca "Obtener dictamen".',
+  ], 'Semáforo, prioridad 0–100 con cada motivo, qué vio la IA, por qué y la norma E.0xx que aplica.'],
+  ['Ciudadano · Antes del sismo', [
+    'Toca ANTES y agrega 3 fotos de tu casa (o "Auto-llenar demo").',
+    'Indica si se autoconstruyó, el material y los pisos, y toca "Analizar".',
+  ], 'Vulnerabilidad baja, media o alta y un plan: qué reforzar y su costo relativo.'],
+  ['Ingeniero · Panel', [
+    'Abre el panel en una computadora con la cuenta de prueba.',
+    'Tu caso aparece en la cola al instante, ordenado por prioridad y en el mapa.',
+    'Ábrelo, mira las fotos y confirma o corrige el nivel de la IA con una nota.',
+  ], 'El caso pasa a "revisado" y en "En vivo" suben los revisados y el acuerdo IA–ingeniero.'],
+]
+
 function Pruebalo() {
   return (
-    <SeccionOscura id="pruebalo" etiqueta="Pruébalo" titulo="Dos entradas, una sola app">
+    <SeccionOscura id="pruebalo" etiqueta="Pruébalo" titulo="Guía de prueba en 3 minutos">
+      <ol className="mb-10 grid gap-4 md:grid-cols-3">
+        {GUIA.map(([titulo, pasos, resultado], i) => (
+          <li key={titulo} className="rounded-2xl bg-white/5 p-6 ring-1 ring-white/10">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-400 font-bold text-slate-900">{i + 1}</span>
+              <h3 className="font-bold">{titulo}</h3>
+            </div>
+            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
+              {pasos.map((paso) => <li key={paso}>{paso}</li>)}
+            </ul>
+            <p className="mt-4 text-sm text-slate-400"><b className="text-amber-300">Debes ver:</b> {resultado}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="mb-6 text-sm text-slate-400">
+        Opcional: en la app crea una cuenta (solo correo) antes de enviar; en "Mis reportes" verás la revisión del ingeniero.
+        El servidor gratuito se duerme: el primer análisis puede tardar hasta 1 minuto.
+      </p>
       <div className="grid gap-4 md:grid-cols-2">
         <a href={`${APP_URL}/`} className="group rounded-3xl bg-white p-7 text-slate-900 transition hover:-translate-y-0.5">
           <Smartphone className="h-10 w-10 text-blue-700" aria-hidden="true" />
@@ -357,8 +393,16 @@ function Pruebalo() {
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-6">
         {/* qr.png se agrega al final con la URL pública; si no existe, no se muestra */}
-        <img src="/qr.png" alt="Código QR para abrir la app en el celular" className="h-28 w-28 rounded-2xl bg-white p-2"
-          onError={(ev) => { ev.currentTarget.style.display = 'none' }} />
+        <figure className="flex items-center gap-4">
+          <img src="/qr.png" alt="Código QR para abrir la app en el celular" className="h-28 w-28 rounded-2xl bg-white p-2"
+            onError={(ev) => { ev.currentTarget.parentElement.style.display = 'none' }} />
+          {APP_URL && (
+            <figcaption className="text-sm text-slate-300">
+              Escanéalo con la cámara del celular<br />
+              <a href={APP_URL} className="font-semibold text-white underline">{APP_URL.replace('https://', '')}</a>
+            </figcaption>
+          )}
+        </figure>
         {APK_URL && (
           <a href={APK_URL} download className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-slate-900">
             <Download className="h-5 w-5" aria-hidden="true" /> Descargar para Android (APK)
@@ -407,8 +451,8 @@ function Limites() {
       <div className="rounded-3xl border border-stone-200 bg-white p-6">
         <h2 className="flex items-center gap-2 font-bold"><CheckCircle2 className="h-5 w-5 text-green-700" aria-hidden="true" /> Privacidad</h2>
         <p className="mt-2 text-sm text-slate-600">
-          Sin cuentas para el ciudadano ni datos personales. Ubicación opcional y redondeada a ~100 m,
-          fotos sin metadatos y visibles solo para el ingeniero.
+          El ciudadano puede usarla sin cuenta; si crea una, solo se pide su correo. Ubicación opcional y redondeada
+          a ~100 m, fotos sin metadatos y visibles solo para el ingeniero.
         </p>
       </div>
     </section>
