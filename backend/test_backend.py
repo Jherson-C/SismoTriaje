@@ -183,3 +183,17 @@ def test_limite_por_ip(cliente):
         assert enviar(cliente).status_code == 200
     usar_ia(DESC_OK, CLS_DESPUES)
     assert enviar(cliente).status_code == 429
+
+
+def test_metricas_solo_conteos(cliente):
+    filas = [
+        {"modo": "despues", "nivel": "severo", "estado": "revisado", "nivel_ingeniero": "severo"},
+        {"modo": "despues", "nivel": "leve", "estado": "revisado", "nivel_ingeniero": "moderado"},
+        {"modo": "antes", "nivel": "alta", "estado": "revisado", "nivel_ingeniero": None},
+        {"modo": "antes", "nivel": "alta", "estado": "pendiente", "nivel_ingeniero": None},
+    ]
+    app.dependency_overrides[main.get_leer_resumen] = lambda: lambda: filas
+    main._metricas["datos"] = None
+    m = cliente.get("/metricas").json()
+    assert m == {"casos": 4, "antes": 2, "despues": 2, "por_nivel": {"severo": 1, "leve": 1, "alta": 2},
+                 "revisados": 3, "acuerdo_ia_ingeniero": 67}

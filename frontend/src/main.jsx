@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import Ciudadano from './Ciudadano.jsx'
 import Panel from './Panel.jsx'
+import Landing from './Landing.jsx'
 
-// Una sola app, dos entradas: "/" ciudadano (celular) y "/panel" ingeniero (celular o PC)
-const Pagina = window.location.pathname.startsWith('/panel') ? Panel : Ciudadano
+// Una sola app: "/" ciudadano (celular), "/panel" ingeniero (celular o PC), "/demo" landing para el jurado
+const ruta = window.location.pathname
+const Pagina = ruta.startsWith('/panel') ? Panel : ruta.startsWith('/demo') ? Landing : Ciudadano
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

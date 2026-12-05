@@ -63,6 +63,14 @@ if (!r.ok) throw new Error(json.detail) // texto listo para mostrar al usuario
 ## `GET /salud`
 `{"ok": true}`. Render lo usa como health check y sirve para el ping que evita que se duerma.
 
+## `GET /metricas`
+Conteos para la landing `/demo` (caché de 30 s). Nunca devuelve fotos, ubicaciones ni textos de los casos.
+```json
+{"casos": 3, "antes": 1, "despues": 2, "por_nivel": {"moderado": 2, "alta": 1}, "revisados": 0, "acuerdo_ia_ingeniero": null}
+```
+`acuerdo_ia_ingeniero`: % de casos revisados donde el ingeniero dejó el mismo nivel que la IA
+(`nivel_ingeniero` vacío o igual a `nivel`); `null` si aún no hay revisados.
+
 ## Panel (Supabase directo, con sesión iniciada)
 Tabla `reportes` (ver `docs/supabase.sql`): el panel lee con la clave publicable **después de iniciar sesión**
 y solo puede cambiar `estado` (`pendiente` / `revisado`), `nota` y `nivel_ingeniero`.

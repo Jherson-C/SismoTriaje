@@ -106,6 +106,15 @@ def get_guardar():
     return guardar_reporte
 
 
+def leer_resumen() -> list[dict]:
+    """Solo las columnas necesarias para contar: nunca fotos, ubicaciones ni textos."""
+    return get_supabase().table("reportes").select("modo,nivel,estado,nivel_ingeniero").limit(10000).execute().data
+
+
+def get_leer_resumen():
+    return leer_resumen
+
+
 # ---------- Utilidades ----------
 def normalizar_foto(datos: bytes, lado_max: int) -> bytes:
     """Verifica que sea una imagen, la endereza, la achica y la pasa a JPEG sin metadatos (quita el GPS del EXIF)."""
@@ -133,6 +142,36 @@ def ubicacion_aproximada(lat: float | None, lng: float | None) -> tuple[float | 
 def salud():
     """Para Render (health check) y para el ping que evita que se duerma."""
     return {"ok": True}
+
+
+_metricas = {"t": 0.0, "datos": None}  # caché de 30 s: la landing puede tener muchas visitas
+
+
+@app.get("/metricas")
+def metricas(leer=Depends(get_leer_resumen)):
+    """Conteos agregados para la landing (/demo). No expone fotos, ubicaciones ni textos de los casos."""
+    if _metricas["datos"] is None or time.monotonic() - _metricas["t"] > 30:
+        try:
+            filas = leer()
+        except Exception as e:
+            log.exception("No se pudieron leer las métricas")
+            raise HTTPException(503, "Métricas no disponibles por ahora") from e
+        revisados = [f for f in filas if f["estado"] == "revisado"]
+        # Revisado sin nivel_ingeniero = el ingeniero no cambió el nivel de la IA
+        de_acuerdo = sum(1 for f in revisados if f["nivel_ingeniero"] in (None, f["nivel"]))
+        por_nivel: dict[str, int] = defaultdict(int)
+        for f in filas:
+            por_nivel[f["nivel"]] += 1
+        _metricas["datos"] = {
+            "casos": len(filas),
+            "antes": sum(1 for f in filas if f["modo"] == "antes"),
+            "despues": sum(1 for f in filas if f["modo"] == "despues"),
+            "por_nivel": dict(por_nivel),
+            "revisados": len(revisados),
+            "acuerdo_ia_ingeniero": round(100 * de_acuerdo / len(revisados)) if revisados else None,
+        }
+        _metricas["t"] = time.monotonic()
+    return _metricas["datos"]
 
 
 @app.post("/analizar", dependencies=[Depends(limitar_por_ip)])
