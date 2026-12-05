@@ -39,8 +39,11 @@ class ChatProvider:
     url = ""
     max_imagenes = None  # None = sin límite conocido
 
-    def __init__(self, api_key: str, modelo: str, timeout: float = 20):
+    def __init__(self, api_key: str, modelo: str, timeout: float = 20, modelo_texto: str | None = None):
         self.api_key, self.modelo, self.timeout = api_key, modelo, timeout
+        # Llamadas sin fotos (agente 2) van a otro modelo: en Groq cada modelo tiene su propio límite
+        # de tokens por minuto y las 3 fotos del agente 1 casi lo agotan (~1800 tokens por foto).
+        self.modelo_texto = modelo_texto
 
     def pedir_json(self, prompt: str, esquema: type[BaseModel], imagenes: list[bytes] = (), max_tokens: int = 400):
         contenido = [{"type": "text", "text": prompt}]
@@ -48,13 +51,15 @@ class ChatProvider:
             datos = base64.b64encode(img).decode()
             contenido.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{datos}"}})
         cuerpo = {
-            "model": self.modelo,
+            "model": self.modelo_texto if self.modelo_texto and not imagenes else self.modelo,
             "messages": [{"role": "user", "content": contenido}],
             "response_format": {"type": "json_object"},
             "temperature": 0.2,
             # Groq gratis reserva max_tokens contra su límite de 1000 tokens de salida por minuto
             "max_tokens": max_tokens,
         }
+        if cuerpo["model"].startswith("openai/gpt-oss"):  # razona poco: el razonamiento gasta max_tokens
+            cuerpo["reasoning_effort"] = "low"
         try:
             r = httpx.post(self.url, json=cuerpo, timeout=self.timeout,
                            headers={"Authorization": f"Bearer {self.api_key}"})
@@ -115,7 +120,8 @@ def crear_proveedor_desde_env() -> FallbackProvider:
     timeout = float(os.getenv("VISION_TIMEOUT", "20"))
     proveedores = []
     if os.getenv("GROQ_API_KEY"):
-        proveedores.append(GroqProvider(os.environ["GROQ_API_KEY"], os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"), timeout))
+        proveedores.append(GroqProvider(os.environ["GROQ_API_KEY"], os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"), timeout,
+                                        os.getenv("GROQ_MODEL_TEXTO", "openai/gpt-oss-120b") or None))
     if os.getenv("GEMINI_API_KEY"):
         proveedores.append(GeminiProvider(os.environ["GEMINI_API_KEY"], os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), timeout))
     return FallbackProvider(proveedores)

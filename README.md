@@ -87,7 +87,8 @@ El contrato de la API está en [docs/api.md](docs/api.md) y el esquema de la bas
 
 | Herramienta o modelo | Para qué se usa | Dónde corre |
 |---|---|---|
-| Groq · `qwen/qwen3.8-27b` | Agente 1 (visión): describe lo que se ve en las fotos. Agente 2 (texto): clasifica, justifica y elige normas del catálogo | Parte de la solución (backend) |
+| Groq · `qwen/qwen3.8-27b` | Agente 1 (visión): describe lo que se ve en las fotos | Parte de la solución (backend) |
+| Groq · `openai/gpt-oss-120b` | Agente 2 (texto): clasifica, justifica y elige normas del catálogo. Va en otro modelo porque en Groq cada modelo tiene su propio límite de tokens por minuto y las fotos del agente 1 casi lo agotan | Parte de la solución (backend) |
 | Google Gemini · `gemini-3.5-flash-lite` | Respaldo automático de ambos agentes si Groq falla, se agota o tarda | Parte de la solución (backend) |
 | Claude Code (Anthropic) | Asistente de programación del equipo | Apoyo para construirla |
 
