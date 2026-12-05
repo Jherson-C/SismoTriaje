@@ -27,6 +27,12 @@ const ESTILOS_NIVEL = {
   baja: "bg-emerald-100 text-emerald-800 border-emerald-300",
 };
 
+const BORDE_NIVEL = {
+  severo: "border-l-red-500", alta: "border-l-red-500",
+  moderado: "border-l-amber-500", media: "border-l-amber-500",
+  leve: "border-l-emerald-500", baja: "border-l-emerald-500",
+};
+
 const COLOR_MAPA = {
   severo: "#dc2626", alta: "#dc2626",
   moderado: "#d97706", media: "#d97706",
@@ -245,7 +251,7 @@ function Selector({ opciones, valor, onCambiar }) {
           type="button"
           onClick={() => onCambiar(id)}
           className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-            valor === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+            valor === id ? "bg-[#0f1f3d] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
           }`}
         >
           {texto}
@@ -289,7 +295,7 @@ function ListaColaPrioridad({ cola, casoActivo, onSeleccionar, filtros, cargando
                 key={rep.id}
                 type="button"
                 onClick={() => onSeleccionar(rep.id)}
-                className={`w-full text-left rounded-2xl border p-3.5 cursor-pointer transition ${
+                className={`w-full text-left rounded-2xl border border-l-4 p-3.5 cursor-pointer transition ${BORDE_NIVEL[rep.nivel_ingeniero || rep.nivel] || ""} ${
                   seleccionado
                     ? "border-slate-900 bg-stone-50 ring-1 ring-slate-900"
                     : "border-stone-200 hover:border-stone-400"
@@ -417,16 +423,16 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
 
   return (
     <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-stone-200">
+      <div className="-mx-5 -mt-5 flex flex-wrap items-center justify-between gap-2 rounded-t-3xl bg-[#0f1f3d] px-5 pt-5 pb-4 text-white">
         <div>
-          <span className="text-xs font-mono text-slate-500">
+          <span className="text-xs font-mono text-amber-300">
             #{caso.id} · {caso.modo === "antes" ? "ANTES del sismo" : "DESPUÉS del sismo"} · {hace(caso.creado_en)}
           </span>
           <h3 className="text-xl font-bold">{ESTRUCTURAS[caso.tipo_estructura] || caso.tipo_estructura}</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Etiqueta clase={ESTILOS_NIVEL[caso.nivel]}>IA: {etiquetaNivel(caso.modo, caso.nivel)}</Etiqueta>
-          <Etiqueta clase="bg-slate-900 text-white border-slate-900">Prioridad {caso.prioridad}/100</Etiqueta>
+          <Etiqueta clase="bg-amber-400 text-slate-900 border-amber-400">Prioridad {caso.prioridad}/100</Etiqueta>
         </div>
       </div>
 
@@ -523,7 +529,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
         </Seccion>
       </div>
 
-      <div className="mt-5 rounded-2xl bg-stone-50 ring-1 ring-stone-200 p-4 space-y-3">
+      <div className="mt-5 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-4 space-y-3">
         <Seccion titulo="Tu dictamen (decide el ingeniero)">
           <div className="flex flex-wrap gap-2">
             {NIVELES[caso.modo].map((n) => (
@@ -571,7 +577,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
             type="button"
             disabled={guardando}
             onClick={validar}
-            className="rounded-full bg-slate-900 text-white px-6 py-2.5 text-sm font-semibold transition hover:bg-slate-700 disabled:bg-slate-300 cursor-pointer"
+            className="rounded-full bg-[#0f1f3d] text-white px-6 py-2.5 text-sm font-semibold transition hover:bg-slate-700 disabled:bg-slate-300 cursor-pointer"
           >
             {guardando ? "Guardando..." : caso.estado === "revisado" ? "Actualizar revisión" : "Validar caso"}
           </button>
@@ -585,17 +591,17 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
 function Resumen({ reportes }) {
   const pendientes = reportes.filter((r) => r.estado === "pendiente");
   const cifras = [
-    [pendientes.length, "casos pendientes"],
-    [pendientes.filter((r) => ["severo", "alta"].includes(r.nivel)).length, "pendientes en rojo (IA)"],
-    [pendientes.filter((r) => r.detalle?.alerta).length, "con alerta de gas o cables"],
-    [reportes.filter((r) => r.estado === "revisado").length, "revisados"],
+    [pendientes.length, "casos pendientes", "bg-[#0f1f3d] text-white", "text-slate-300"],
+    [pendientes.filter((r) => ["severo", "alta"].includes(r.nivel)).length, "pendientes en rojo (IA)", "bg-red-50 ring-1 ring-red-200 text-red-700", "text-red-900"],
+    [pendientes.filter((r) => r.detalle?.alerta).length, "con alerta de gas o cables", "bg-amber-50 ring-1 ring-amber-200 text-amber-700", "text-amber-900"],
+    [reportes.filter((r) => r.estado === "revisado").length, "revisados", "bg-emerald-50 ring-1 ring-emerald-200 text-emerald-700", "text-emerald-900"],
   ];
   return (
     <div className="mx-4 mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-      {cifras.map(([valor, texto]) => (
-        <div key={texto} className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+      {cifras.map(([valor, texto, tarjeta, subtitulo]) => (
+        <div key={texto} className={`rounded-3xl p-5 shadow-sm ${tarjeta}`}>
           <p className="text-4xl font-black">{valor}</p>
-          <p className="mt-1 text-sm text-slate-600">{texto}</p>
+          <p className={`mt-1 text-sm ${subtitulo}`}>{texto}</p>
         </div>
       ))}
     </div>
@@ -657,21 +663,21 @@ export default function Panel() {
   }
 
   return (
-    <main className="min-h-dvh bg-stone-50 text-slate-900 flex flex-col">
+    <main className="min-h-dvh bg-stone-100 text-slate-900 flex flex-col">
       <header className="sticky top-3 z-50 mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-full
-        border border-white/60 bg-white/70 px-4 py-2 shadow-sm backdrop-blur-md">
+        bg-[#0f1f3d] px-4 py-2 text-white shadow-lg">
         <div className="flex items-center gap-2">
           <LogoSismo className="h-8 w-8" />
           <span className="font-bold">SismoTriaje</span>
-          <span className="hidden sm:inline text-sm text-slate-500">· Panel de ingeniero</span>
+          <span className="hidden sm:inline text-sm text-amber-300">· Panel de ingeniero</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden md:inline text-sm text-slate-500">{sesion.user.email}</span>
-          <a href="/" className="text-sm text-slate-600 hover:text-slate-900">Ir a la app</a>
+          <span className="hidden md:inline text-sm text-slate-300">{sesion.user.email}</span>
+          <a href="/" className="text-sm text-slate-300 hover:text-white">Ir a la app</a>
           <button
             type="button"
             onClick={() => supabase.auth.signOut()}
-            className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 cursor-pointer"
+            className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-amber-300 cursor-pointer"
           >
             Cerrar sesión
           </button>
