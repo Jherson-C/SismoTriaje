@@ -7,7 +7,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "build:landing": "vite build --mode landing --outDir dist-landing --emptyOutDir"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

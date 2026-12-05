@@ -1,0 +1,4 @@
+# Netlify (landing): el sitio se sube ya compilado
+[build]
+  publish = "."
+  command = ""

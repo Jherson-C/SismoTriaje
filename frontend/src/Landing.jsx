@@ -1,8 +1,10 @@
 // Landing para el jurado (/demo): qué es, ejemplo de resultado, cómo funciona, tecnología, métricas en vivo y cómo probarla.
 // Datos de prueba por variables de entorno (Vercel), no en el código: VITE_DEMO_USUARIO, VITE_DEMO_CLAVE, VITE_VIDEO_URL.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import {
-  AlertTriangle, ArrowRight, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
+  Activity, AlertTriangle, ArrowRight, Download, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
   PlayCircle, Siren, Smartphone, UserCheck,
 } from 'lucide-react'
 
@@ -12,8 +14,10 @@ const DEMO_CLAVE = import.meta.env.VITE_DEMO_CLAVE
 const VIDEO_URL = import.meta.env.VITE_VIDEO_URL
 // Vacío = la landing vive dentro de la app (/demo); en Netlify apunta a la app publicada
 const APP_URL = import.meta.env.VITE_APP_URL || ''
+// URL del APK de Android (TWA de PWABuilder); vacío = no se muestra el botón
+const APK_URL = import.meta.env.VITE_APK_URL
 
-const SECCIONES = [['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['tecnologia', 'Tecnología'],
+const SECCIONES = [['problema', 'Por qué importa'], ['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['tecnologia', 'Tecnología'],
   ['en-vivo', 'En vivo'], ['equipo', 'Equipo']]
 
 export default function Landing() {
@@ -22,6 +26,7 @@ export default function Landing() {
       <Navegacion />
       <main>
         <Portada />
+        <PorQueImporta />
         <ComoFunciona />
         <Momentos />
         <Tecnologia />
@@ -95,6 +100,124 @@ function Portada() {
         </div>
       </div>
     </section>
+  )
+}
+
+// Cifras verificadas con su fuente (no se publican números sin fuente)
+const CIFRAS = [
+  ['7 de cada 10', 'viviendas del Perú urbano son autoconstruidas', 'GRADE para ADI Perú, 2024',
+    'https://grade.org.pe/wp-content/uploads/GRADEADI_AUTOCONSTRUCCION.pdf'],
+  ['4 de cada 5', 'viviendas autoconstruidas no siguieron buenas prácticas constructivas', 'GRADE para ADI Perú, 2024',
+    'https://grade.org.pe/wp-content/uploads/GRADEADI_AUTOCONSTRUCCION.pdf'],
+  ['596', 'fallecidos en el sismo de Pisco de 2007 (magnitud 7.9)', 'INDECI, vía Andina',
+    'https://andina.pe/agencia/noticia-a-15-anos-una-tragedia-paso-pisco-15-agosto-del-2007-905304.aspx'],
+  ['Zona 4', 'la costa, incluida Lima, está en la zona de mayor peligro sísmico', 'Norma E.030 Diseño Sismorresistente', null],
+]
+
+// Catálogo público del USGS (gratis, permite llamarlo desde el navegador). Recuadro que cubre el Perú;
+// se filtran los que el USGS ubica en "Peru" porque el recuadro toca países vecinos.
+const DIAS_SISMOS = 30
+function urlSismos() {
+  const desde = new Date(Date.now() - DIAS_SISMOS * 864e5).toISOString().slice(0, 10)
+  return 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&minmagnitude=4' +
+    `&starttime=${desde}&minlatitude=-18.6&maxlatitude=0.1&minlongitude=-82.5&maxlongitude=-68.4`
+}
+
+const fechaLima = (ms) => new Date(ms).toLocaleString('es-PE', {
+  timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+})
+// "7 km ENE of Carhuamayo, Peru" -> "7 km ENE de Carhuamayo" (W = oeste)
+const lugar = (texto = '') => texto.replace(/^(near|off) the coast of .*Peru$/i, 'Frente a la costa del Perú').replace(/, Peru$/i, '').replace(/ of /, ' de ')
+  .replace(/^(\d+ km )([NSEW]+)/, (_, km, dir) => km + dir.replaceAll('W', 'O'))
+const colorMagnitud = (m) => (m >= 6 ? '#dc2626' : m >= 5 ? '#ea580c' : '#d97706')
+
+function PorQueImporta() {
+  return (
+    <SeccionClara id="problema" etiqueta="Por qué importa" titulo="El riesgo es real y es hoy">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {CIFRAS.map(([cifra, texto, fuente, url]) => (
+          <div key={cifra} className="flex flex-col rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+            <p className="text-4xl font-black">{cifra}</p>
+            <p className="mt-1 flex-1 text-slate-700">{texto}</p>
+            <p className="mt-3 text-xs text-slate-500">
+              Fuente: {url ? <a href={url} target="_blank" rel="noreferrer" className="underline">{fuente}</a> : fuente}
+            </p>
+          </div>
+        ))}
+      </div>
+      <SismosEnVivo />
+    </SeccionClara>
+  )
+}
+
+function SismosEnVivo() {
+  const [sismos, setSismos] = useState(null) // null = cargando
+  const [error, setError] = useState(false)
+  const mapaRef = useRef(null)
+
+  useEffect(() => {
+    fetch(urlSismos())
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((datos) => setSismos(datos.features.filter((f) => /peru/i.test(f.properties.place || ''))))
+      .catch(() => setError(true))
+  }, [])
+
+  useEffect(() => {
+    if (!sismos || !mapaRef.current) return
+    const mapa = L.map(mapaRef.current, { scrollWheelZoom: false, dragging: !L.Browser.mobile })
+      .setView([-9.4, -75.3], 5)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(mapa)
+    sismos.forEach((f) => {
+      const [lng, lat] = f.geometry.coordinates
+      const m = f.properties.mag
+      L.circleMarker([lat, lng], {
+        radius: 3 + (m - 4) * 4, weight: 1, color: '#ffffff', fillColor: colorMagnitud(m), fillOpacity: 0.85,
+      }).bindTooltip(`M${m.toFixed(1)} · ${lugar(f.properties.place)} · ${fechaLima(f.properties.time)}`).addTo(mapa)
+    })
+    return () => mapa.remove()
+  }, [sismos])
+
+  const mayor = sismos?.reduce((a, b) => (b.properties.mag > (a?.properties.mag ?? 0) ? b : a), null)
+
+  return (
+    <div className="mt-6 grid gap-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm lg:grid-cols-5">
+      <div className="lg:col-span-2">
+        <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-amber-600">
+          <Activity className="h-4 w-4" aria-hidden="true" /> El Perú tiembla hoy
+        </p>
+        {error ? (
+          <p className="mt-3 text-slate-600">No se pudo cargar el catálogo de sismos en este momento.</p>
+        ) : !sismos ? (
+          <p className="mt-3 text-slate-600">Cargando sismos recientes...</p>
+        ) : (
+          <>
+            <p className="mt-2 text-5xl font-black">{sismos.length}</p>
+            <p className="text-slate-700">sismos de magnitud 4 o más en los últimos {DIAS_SISMOS} días</p>
+            {mayor && (
+              <p className="mt-2 text-sm text-slate-600">
+                El más fuerte: <b>M{mayor.properties.mag.toFixed(1)}</b>, {lugar(mayor.properties.place)} ({fechaLima(mayor.properties.time)})
+              </p>
+            )}
+            <ul className="mt-4 divide-y divide-stone-100 text-sm">
+              {sismos.slice(0, 5).map((f) => (
+                <li key={f.id} className="flex items-center justify-between gap-3 py-1.5">
+                  <span className="min-w-0 truncate text-slate-700">{lugar(f.properties.place)}</span>
+                  <span className="shrink-0 text-slate-500">
+                    <b style={{ color: colorMagnitud(f.properties.mag) }}>M{f.properties.mag.toFixed(1)}</b> · {fechaLima(f.properties.time)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="mt-3 text-xs text-slate-500">
+          Fuente: <a href="https://earthquake.usgs.gov/earthquakes/search/" target="_blank" rel="noreferrer" className="underline">
+            catálogo del USGS</a>, actualizado al abrir la página. Para el reporte oficial del Perú: IGP.
+        </p>
+      </div>
+      <div ref={mapaRef} className="z-0 h-72 rounded-2xl border border-stone-200 bg-stone-100 lg:col-span-3"
+        aria-label="Mapa de sismos recientes en el Perú" />
+    </div>
   )
 }
 
@@ -236,6 +359,11 @@ function Pruebalo() {
         {/* qr.png se agrega al final con la URL pública; si no existe, no se muestra */}
         <img src="/qr.png" alt="Código QR para abrir la app en el celular" className="h-28 w-28 rounded-2xl bg-white p-2"
           onError={(ev) => { ev.currentTarget.style.display = 'none' }} />
+        {APK_URL && (
+          <a href={APK_URL} download className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-slate-900">
+            <Download className="h-5 w-5" aria-hidden="true" /> Descargar para Android (APK)
+          </a>
+        )}
         {VIDEO_URL && (
           <a href={VIDEO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-amber-300 underline">
             <PlayCircle className="h-5 w-5" aria-hidden="true" /> Ver el video de 3 minutos

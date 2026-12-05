@@ -28,3 +28,5 @@ Thumbs.db
 
 # Netlify CLI
 .netlify
+dist-landing/
+!frontend/.env.landing
