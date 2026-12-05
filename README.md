@@ -18,24 +18,36 @@
 
 ## 1. Problema e impacto — criterio A (25 puntos)
 
-- **El problema real:** _(completar)_ Tras un sismo en el Perú, miles de viviendas reportan daños a la vez y hay pocos
+- **El problema real:** tras un sismo en el Perú, miles de viviendas reportan daños a la vez y hay pocos
   ingenieros para inspeccionarlas: no se sabe cuáles revisar primero ni si la familia puede volver a entrar.
   Antes del sismo, la mayoría no sabe si su casa —7 de cada 10 viviendas urbanas son autoconstruidas (GRADE, 2024)— es vulnerable.
 - **Para quién es:** el ciudadano o propietario (desde el celular; la cuenta es opcional y le guarda sus análisis
   y la revisión del ingeniero) y el ingeniero de la municipalidad,
   Defensa Civil o el Colegio de Ingenieros (panel con cuenta).
-- **Qué cambia con ella:** _(completar)_
+- **Qué cambia con ella:** la familia sabe en menos de un minuto si puede volver a entrar (semáforo con el porqué y la
+  norma que aplica) o qué reforzar antes del sismo, sin esperar la visita. El ingeniero deja de revisar casos al azar:
+  recibe una cola ordenada por urgencia, con fotos, hallazgos y motivos de la prioridad, y decide primero sobre los casos
+  graves (personas dentro, gas, elementos inclinados). Cada validación queda registrada y mide cuánto acierta la IA.
 
 ## 2. Cómo probar la solución — criterio B (25 puntos)
 
-- **Enlace o canal de prueba:** App ciudadano https://sismotriaje-app.netlify.app (abrir en el celular) ·
-  Panel del ingeniero https://sismotriaje-app.netlify.app/panel · Presentación https://sismotriaje.netlify.app ·
-  API https://sismotriaje-api.onrender.com/docs (plan gratis: la primera llamada puede tardar ~1 min si estaba dormida)
-- **Acceso:** el ciudadano no necesita cuenta (puede crear una con su correo para ver "Mis reportes"). Panel: usuario `_(completar)_` · contraseña `_(completar)_` (cuenta de prueba).
-- **Caso de uso principal, paso a paso:** _(completar)_
-  1. _Paso 1_
-  2. _Paso 2_
-  3. _Resultado que debe ver quien prueba_
+- **Enlace o canal de prueba:** empezar por la landing https://sismotriaje.netlify.app (guía de prueba y QR).
+  - Celular Android: APK https://sismotriaje.netlify.app/sismotriaje.apk (permitir "orígenes desconocidos" al instalar).
+  - PC (versión de navegador): app del ciudadano https://sismotriaje-app.netlify.app y panel del ingeniero
+    https://sismotriaje-app.netlify.app/panel.
+  - API https://sismotriaje-api.onrender.com/docs (plan gratis: la primera llamada puede tardar ~1 min si estaba dormida).
+- **Acceso:** el ciudadano no necesita cuenta (puede crear una con su correo para ver "Mis reportes"). Panel: la cuenta de prueba del ingeniero está en la landing, sección "Guía de prueba" (no se escribe en el repositorio:
+  bases, art. 7.5). En el APK se entra por el ícono de persona → "¿Eres ingeniero? Entra al panel de ingeniero".
+- **Caso de uso principal, paso a paso (DESPUÉS de un sismo):**
+  1. Abrir la app y tocar **DESPUÉS**. Elegir una zona de ejemplo (p. ej. Villa El Salvador) o activar el GPS.
+  2. Subir una foto de un muro o fachada con grietas (o tocar la muestra "Grieta en X") y **Continuar**.
+  3. Responder las 6 preguntas de seguridad y tocar **Obtener dictamen IA inmediato** (tarda ~10–20 s).
+  4. Resultado esperado: semáforo (p. ej. "NO INGRESAR — RIESGO SEVERO"), qué vio la IA, por qué, normas citadas
+     (E.030/E.070…), prioridad 0–100 con sus motivos y qué hacer ahora.
+  5. En el panel del ingeniero el caso aparece arriba de la cola en tiempo real: abrirlo, **confirmar o corregir** el
+     nivel, escribir una nota y **Validar caso**. Con cuenta de ciudadano, la revisión se ve en "Mis reportes".
+  - Variante ANTES: tocar **ANTES**, subir 3 fotos de la casa y responder pisos, antigüedad y quién construyó:
+    se obtiene la vulnerabilidad (baja/media/alta) y un plan de acción con costo relativo.
 - **Qué hace la solución con la información:** clasifica el caso con un semáforo, calcula una prioridad 0–100 con
   motivos explicados, dice qué hacer ahora (DESPUÉS) o qué reforzar con un plan de acción y su costo relativo (ANTES),
   y ordena la cola del ingeniero para que inspeccione primero los casos más graves.
@@ -123,8 +135,11 @@ el texto oficial con su artículo.
 
 ## 4. Viabilidad — criterio D (10 puntos)
 
-- **Costo de operación:** demo en planes gratuitos (Groq, Gemini, Supabase, Render, Vercel): **US$ 0**.
-  _(completar estimado a escala: el costo dominante son las 2 llamadas de IA por caso)_
+- **Costo de operación:** demo en planes gratuitos (Groq, Gemini, Supabase, Render, Netlify): **US$ 0**.
+  A escala (estimado, precios públicos de lista): el costo variable son las 2 llamadas de IA por caso, unos pocos miles
+  de tokens con un modelo económico (Gemini Flash Lite / Groq), del orden de **menos de US$ 0.01 por caso**. Lo fijo es
+  la infraestructura en planes pagos básicos (Supabase, Render y hosting): **~US$ 35–50 al mes**. Ejemplo: 10 000 casos
+  en un mes tras un sismo ≈ US$ 100 o menos de IA + la infraestructura. Las fotos se guardan reducidas (JPEG ≤ 1568 px).
 - **Límites:** triaje preliminar, no dictamen: una foto no muestra el acero interno ni el suelo. Los resúmenes de
   normas son paráfrasis orientativas. Groq gratis atiende pocos casos por minuto y acepta hasta 3 fotos por llamada (con más fotos o sin cuota, responde Gemini). Cada caso admite hasta 10 fotos.
   El límite de 10 reportes cada 10 minutos por IP es en memoria de un solo servidor.
@@ -132,7 +147,7 @@ el texto oficial con su artículo.
   Lima: no son el mapa oficial de microzonificación ni la lista oficial de INDECI.
 - **Datos necesarios:** fotos y respuestas del ciudadano (ubicación opcional redondeada a ~100 m y fotos sin metadatos).
   El único dato personal es el correo de quien crea cuenta, y es opcional. Para un piloto: casos validados por ingenieros para medir la precisión.
-- **Qué falta para un piloto:** _(completar)_ 1. Una municipalidad y sus ingenieros. 2. Normas con texto oficial y artículo.
+- **Qué falta para un piloto:** 1. Una municipalidad y sus ingenieros. 2. Normas con texto oficial y artículo.
   3. Medir el acuerdo IA–ingeniero con casos reales.
 
 ## 5. Componentes reutilizados y licencias
@@ -153,13 +168,13 @@ el texto oficial con su artículo.
 
 | Nombre | Rol |
 |---|---|
-| Jherson _(completar apellido)_ | Backend, agentes de IA e infraestructura (Supabase, Render) |
-| Nicole _(completar apellido)_ | App del ciudadano |
-| José _(completar apellido)_ | Panel del ingeniero, despliegue en Vercel y entrega |
+| Jherson | Backend, agentes de IA e infraestructura (Supabase, Render) |
+| Nicole | App del ciudadano |
+| José | Panel del ingeniero (validación sin conexión) y entrega |
 
 ## 7. Demo (opcional)
 
-_(completar: enlace al video de hasta 3 minutos)_
+Video de 85 s: recorrido DESPUÉS → modo pánico → panel del ingeniero. El enlace se agrega al publicarlo.
 
 ## Seguridad
 
