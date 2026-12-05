@@ -38,6 +38,8 @@
 - **Qué hace la solución con la información:** clasifica el caso con un semáforo, calcula una prioridad 0–100 con
   motivos explicados, dice qué hacer ahora (DESPUÉS) o qué reforzar con un plan de acción y su costo relativo (ANTES),
   y ordena la cola del ingeniero para que inspeccione primero los casos más graves.
+  La app del ciudadano suma ayudas de emergencia que no usan IA: modo pánico (silbato, linterna, guía), detector de
+  movimiento con el acelerómetro, mapa de puntos de reunión, aviso "Estoy a salvo" por WhatsApp/SMS y ficha QR del reporte.
 - **Ejecución local (opcional):** Python 3.13 y Node 22+.
   Backend, desde `backend/` (completar `backend/.env` a partir de `backend/.env.example`):
   ```powershell
@@ -81,6 +83,8 @@
 - **Límites:** triaje preliminar, no dictamen: una foto no muestra el acero interno ni el suelo. Los resúmenes de
   normas son paráfrasis orientativas. Groq gratis atiende pocos casos por minuto (el resto lo atiende Gemini).
   El límite de 10 reportes cada 10 minutos por IP es en memoria de un solo servidor.
+  Las zonas de suelo (factor S) y los puntos de reunión de la app son datos de ejemplo para algunos distritos de
+  Lima: no son el mapa oficial de microzonificación ni la lista oficial de INDECI.
 - **Datos necesarios:** fotos y respuestas del ciudadano (ubicación opcional redondeada a ~100 m y fotos sin metadatos).
   El único dato personal es el correo de quien crea cuenta, y es opcional. Para un piloto: casos validados por ingenieros para medir la precisión.
 - **Qué falta para un piloto:** _(completar)_ 1. Una municipalidad y sus ingenieros. 2. Normas con texto oficial y artículo.
@@ -95,6 +99,7 @@
 | Mapas de OpenStreetMap | © colaboradores de OpenStreetMap (ODbL) | Sí |
 | Catálogo de sismos del USGS (API FDSN), usado en la landing | Datos públicos del Servicio Geológico de EE. UU. (dominio público) | Sí |
 | Cifras de la landing | GRADE para ADI Perú (2024), INDECI vía Andina y Norma E.030; cada cifra enlaza su fuente | Sí |
+| Zonas de suelo y puntos de reunión de la app ciudadano | Datos de ejemplo escritos por el equipo a partir de la Norma E.030 y referencias públicas de INDECI (ver sección 4, Límites) | No |
 | Ensayo del equipo (demo de práctica) | Propio. Sirvió para practicar el stack; el código de este repo se escribió el 5 de diciembre | Sí |
 | Script de grabación del video (Playwright + ffmpeg) | Propio, fuera de este repo; no forma parte de la solución | Sí |
 

@@ -85,6 +85,9 @@ import {
   Waves,
   Play
 } from 'lucide-react';
+import { API_URL } from './comun.jsx';
+import { cabeceraSesion } from './supabase.js';
+import CuentaCiudadano from './CuentaCiudadano.jsx';
 
 /* ============================================================================
  * 📁 CARPETA: src/data/seismicZones.js
@@ -438,423 +441,111 @@ const EXPLAINABLE_AI_ANNOTATIONS = {
 };
 
 /* ============================================================================
- * 📁 CARPETA: src/data/initialReports.js
- * Propósito: Casos precargados para que el ciudadano o el jurado del
- * ConstruThon 2026 puedan inspeccionar expedientes históricos de inmediato.
+ * 📁 src/services/analisisService.js
+ * Propósito: Envía fotos y respuestas al backend (POST /analizar). Allí corren
+ * los dos agentes de IA, el catálogo fijo de normas y la fórmula de prioridad,
+ * y el caso queda guardado para el panel del ingeniero. Ninguna clave de IA
+ * vive en el navegador.
  * ============================================================================ */
 
-const INITIAL_REPORTS = [
-  {
-    id: 'TRJ-2026-8412',
-    type: 'DESPUÉS',
-    date: 'Hoy · 09:42 AM',
-    zoneId: 'brena_s1',
-    district: 'Breña / Cercado de Lima',
-    soilType: 'S1 · Roca o Suelo Muy Rígido (Conglomerado de Lima)',
-    factorS: 'S = 1.00',
-    isCoastalTsunami: false,
-    coords: { lat: -12.0594, lng: -77.0518 },
-    gpsAuthorized: true,
-    evidenceImg: TECHNICAL_SVGS.post_diagonal_x,
-    detectionKey: 'diagonal_x',
-    semaphore: 'ROJO',
-    score: 91,
-    scoreBreakdown: [
-      { label: 'Agente Visión IA (Grieta diagonal en X)', pts: '+42' },
-      { label: 'Desplome / falla de columna', pts: '+35' },
-      { label: 'Perfil de suelo RNE E.030 (S = 1.00)', pts: '+4' },
-      { label: 'Factor de seguridad vital', pts: '+10' }
-    ],
-    reviewStage: 4,
-    isUnreadResponse: false,
-    title: 'NO INGRESAR — RIESGO ESTRUCTURAL SEVERO',
-    summary:
-      'Dictamen IA inmediato: Falla por corte diagonal en muro portante de albañilería confinada (RNE E.070 Art. 19) y pérdida de rigidez lateral.',
-    norms: ['RNE E.070 Art. 19', 'RNE E.030 (S = 1.00)', 'ATC-20 Rojo'],
-    status: 'DICTAMEN IA INMEDIATO COMPLETADO',
-    gasAlert: false
-  },
-  {
-    id: 'PREV-2026-3109',
-    type: 'ANTES',
-    date: 'Ayer · 04:15 PM',
-    zoneId: 'ves_s3',
-    district: 'Villa El Salvador',
-    soilType: 'S3 · Suelo Blando / Arena Eólica Suelta',
-    factorS: 'S = 1.15',
-    isCoastalTsunami: false,
-    coords: { lat: -12.2133, lng: -76.9371 },
-    gpsAuthorized: true,
-    preImagesSnapshot: {
-      facade: TECHNICAL_SVGS.pre_facade,
-      wall: TECHNICAL_SVGS.pre_wall,
-      roof: TECHNICAL_SVGS.pre_roof
-    },
-    semaphore: 'AMBAR',
-    score: 68,
-    scoreBreakdown: [
-      { label: 'Autoconstrucción sin planos', pts: '+25' },
-      { label: 'Ladrillo pandereta en muro portante', pts: '+22' },
-      { label: 'Perfil de suelo blando S3 (S = 1.15)', pts: '+12' },
-      { label: '3 niveles sin continuidad vertical', pts: '+9' }
-    ],
-    reviewStage: 4,
-    isUnreadResponse: true,
-    title: 'DICTAMEN PREVENTIVO FIRMADO POR INGENIERO CIP',
-    summary:
-      'Evaluación estructural completada por el Ing. Civil Marco Mendoza (CIP 148920). Se requiere confinamiento con columnetas de amarre y arriostre de parapetos.',
-    norms: ['RNE E.070 Cap. 9', 'RNE E.030 (S = 1.15)'],
-    status: 'FIRMADO POR INGENIERO CIP · Revisión completada',
-    gasAlert: false,
-    engineerReview: {
-      engineerName: 'Ing. Marco A. Mendoza Quispe',
-      cipCode: 'CIP N° 148920 · Especialista Estructuras',
-      signedAt: 'Hoy · 08:30 AM',
-      verdict: 'VULNERABILIDAD SÍSMICA MEDIA-ALTA (REQUIERE REFORZAMIENTO)',
-      notes:
-        'Tras revisar las 3 fotografías y el perfil de suelo S3 de Villa El Salvador, se verifica uso de ladrillo tubular (pandereta) en muros del 1er nivel y parapeto sin arriostre en azotea. Priorizar encamisado/columnetas antes de ampliar.',
-      actionPlan: [
-        {
-          priority: '1. Urgente',
-          title: 'Arriostrar parapetos y muros libres en 3er nivel',
-          detail: 'Colocar columnetas y viguetas de amarre según RNE E.070 Cap. 9.',
-          cost: '$'
-        },
-        {
-          priority: '2. Prioritario',
-          title: 'Reforzar muros de ladrillo pandereta con malla electrosoldada',
-          detail: 'Enchapado estructural con mortero 1:4 en muros críticos del 1er piso.',
-          cost: '$$'
-        }
-      ]
-    }
-  }
-];
-
-/* ============================================================================
- * 📁 CARPETA: src/services/geminiVisionService.js
- * Propósito: Cliente multimodal real que envía fotografías tomadas por el
- * ciudadano a Gemini 3 Flash Preview para clasificar daños estructurales.
- * ============================================================================ */
-
-async function analyzeStructuralImageWithGemini(dataUrl, soilZone) {
-  if (!dataUrl || !dataUrl.startsWith('data:image/')) return null;
-
-  const matches = dataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
-  if (!matches) return null;
-
-  const mimeType = matches[1];
-  const base64Data = matches[2];
-  const apiKey = '';
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-  const prompt = `Eres un Ingeniero Estructural Senior en el Perú experto en el Reglamento Nacional de Edificaciones (RNE E.030 Diseño Sismorresistente, RNE E.070 Albañilería, RNE E.060 Concreto Armado) y metodología ATC-20.
-Analiza esta fotografía de una vivienda tomada tras un sismo en ${soilZone.district} (Perfil de suelo ${soilZone.soilType}, factor ${soilZone.factorS}).
-Identifica daños estructurales reales visibles (grietas diagonales en X por corte, falla de columna corta, desprendimiento de recubrimiento/acero expuesto, inclinación o fisuras leves superficiales en tarrajeo).
-Devuelve exclusivamente el JSON estructurado solicitado.`;
-
-  const payload = {
-    contents: [
-      {
-        role: 'user',
-        parts: [{ text: prompt }, { inlineData: { mimeType, data: base64Data } }]
-      }
-    ],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: 'OBJECT',
-        properties: {
-          severity: { type: 'STRING', enum: ['ROJO', 'AMBAR', 'VERDE'] },
-          pathologyTitle: { type: 'STRING' },
-          normCitation: { type: 'STRING' },
-          technicalDiagnosis: { type: 'STRING' },
-          confidencePercent: { type: 'NUMBER' },
-          aiRiskPoints: { type: 'NUMBER' },
-          boxX: { type: 'NUMBER' },
-          boxY: { type: 'NUMBER' },
-          boxW: { type: 'NUMBER' },
-          boxH: { type: 'NUMBER' }
-        },
-        required: [
-          'severity',
-          'pathologyTitle',
-          'normCitation',
-          'technicalDiagnosis',
-          'confidencePercent',
-          'aiRiskPoints',
-          'boxX',
-          'boxY',
-          'boxW',
-          'boxH'
-        ]
-      }
-    }
-  };
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawText) return JSON.parse(rawText);
-    } catch {
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 1000));
-    }
-  }
-  return null;
+// El backend solo acepta imágenes reales: todo (fotos y muestras SVG) se pasa a JPEG con un canvas
+function aJpeg(dataUrl, ladoMax = 1600) {
+  return new Promise((resolver, rechazar) => {
+    const img = new Image();
+    img.onload = () => {
+      const ancho = img.naturalWidth || 800;
+      const alto = img.naturalHeight || 600;
+      const escala = Math.min(1, ladoMax / Math.max(ancho, alto));
+      const lienzo = document.createElement('canvas');
+      lienzo.width = Math.round(ancho * escala);
+      lienzo.height = Math.round(alto * escala);
+      const ctx = lienzo.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      lienzo.toBlob((b) => (b ? resolver(b) : rechazar(new Error('No se pudo leer la foto'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => rechazar(new Error('No se pudo leer la foto'));
+    img.src = dataUrl;
+  });
 }
 
-/* ============================================================================
- * 📁 CARPETA: src/services/structuralEngine.js
- * Propósito: Motor determinístico + IA que combina visión computacional,
- * preguntas de seguridad vital y microzonificación RNE E.030 para obtener
- * el semáforo (ROJO/ÁMBAR/VERDE), puntaje 0–100 y plan de acción.
- * ============================================================================ */
+async function analizarEnServidor({ modo, fotos, respuestas, tipoEstructura, coords }) {
+  const datos = new FormData();
+  datos.append('modo', modo);
+  for (const [i, foto] of fotos.entries()) datos.append('fotos', await aJpeg(foto), `foto-${i}.jpg`);
+  datos.append('tipo_estructura', tipoEstructura);
+  datos.append('respuestas', JSON.stringify(respuestas));
+  if (coords) {
+    datos.append('lat', String(coords.lat));
+    datos.append('lng', String(coords.lng));
+  }
+  const url = `${API_URL}/analizar`;
+  let r = await fetch(url, { method: 'POST', body: datos, headers: await cabeceraSesion() });
+  // Sesión vencida: el reporte igual se envía, sin cuenta
+  if (r.status === 401) r = await fetch(url, { method: 'POST', body: datos });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(json.detail || 'No se pudo analizar. Revisa tu conexión e intenta de nuevo.');
+  return json;
+}
 
-function computePostSeismicTriage({
-  postPresetType,
-  postAnswers,
-  locationState,
-  geminiVisionAnalysis
-}) {
-  let visionScore = 0;
-  let questionScore = 0;
-  const soilScore = locationState.riskPoints || 4;
-  const citations = [];
-  const immediateActions = [];
-  const breakdown = [];
+// Nivel del backend -> semáforo de la app
+const SEMAFORO = { severo: 'ROJO', moderado: 'AMBAR', leve: 'VERDE', alta: 'ROJO', media: 'AMBAR', baja: 'VERDE' };
 
-  if (geminiVisionAnalysis) {
-    visionScore = Math.min(48, Math.max(8, Math.round(geminiVisionAnalysis.aiRiskPoints || 32)));
-    breakdown.push({
-      label: `Gemini Vision IA (${geminiVisionAnalysis.pathologyTitle})`,
-      pts: `+${visionScore}`
-    });
-    citations.push(
-      `${geminiVisionAnalysis.normCitation}: ${geminiVisionAnalysis.technicalDiagnosis}`
-    );
-  } else if (postPresetType === 'diagonal_x') {
-    visionScore = 40;
-    breakdown.push({ label: 'Agente Visión IA (Grieta diagonal en X)', pts: '+40' });
-    citations.push(
-      'RNE E.070 (Albañilería, Art. 19): Falla por esfuerzo cortante en muro portante confinado con agrietamiento diagonal en forma de X (> 3 mm).'
-    );
-  } else if (postPresetType === 'short_column') {
-    visionScore = 44;
-    breakdown.push({ label: 'Agente Visión IA (Falla frágil en columna corta)', pts: '+44' });
-    citations.push(
-      'RNE E.030 (Art. 14) y RNE E.060 (Cap. 21): Efecto de columna corta confinada por alféizar rígido con trituramiento del núcleo de concreto y pandeo de estribos.'
-    );
-  } else if (postPresetType === 'hairline') {
-    visionScore = 8;
-    breakdown.push({ label: 'Agente Visión IA (Fisura capilar < 0.5 mm)', pts: '+8' });
-    citations.push(
-      'RNE E.070 / ATC-20: Fisura vertical superficial en tarrajeo de revestimiento sin compromiso del núcleo estructural ni pérdida de rigidez lateral.'
-    );
-  } else {
-    visionScore = 24;
-    breakdown.push({ label: 'Agente Visión IA (Evidencia fotográfica ciudadana)', pts: '+24' });
-    citations.push(
-      'RNE E.070 / ATC-20: Se detecta discontinuidad superficial en paramento; requiere verificación de continuidad de elementos de confinamiento.'
-    );
-  }
-
-  if (postAnswers.wallTiltedOrColumnFailed) {
-    questionScore += 32;
-    breakdown.push({ label: 'Inclinación de muro o falla de columna', pts: '+32' });
-    citations.push(
-      'RNE E.030 (Cap. 5 - Derivas): Pérdida de verticalidad y capacidad portante gravitacional; peligro inminente de colapso ante réplicas.'
-    );
-  }
-  if (postAnswers.diagonalCracks) {
-    questionScore += 18;
-    breakdown.push({ label: 'Grietas diagonales anchas reportadas', pts: '+18' });
-  }
-  if (postAnswers.doorsJammed) {
-    questionScore += 8;
-    breakdown.push({ label: 'Deformación de vanos (puertas trabadas)', pts: '+8' });
-    citations.push(
-      'RNE E.030: Distorsión angular residual en marcos de puertas/ventanas por desplazamiento lateral inelástico.'
-    );
-  }
-  if (postAnswers.looseFallingDebris) {
-    questionScore += 6;
-    breakdown.push({ label: 'Elementos no estructurales sueltos', pts: '+6' });
-    citations.push(
-      'RNE E.030 (Cap. 6): Parapetos, cercos o tanques elevados sin arriostramiento lateral.'
-    );
-  }
-
-  breakdown.push({
-    label: `Microzonificación CISMID (${locationState.factorS})`,
-    pts: `+${soilScore}`
+// "Hay personas dentro (+20)" -> { label, pts }
+const desglose = (motivos = []) =>
+  motivos.map((m) => {
+    const p = m.match(/^(.*) \((\+\d+)\)$/);
+    return p ? { label: p[1], pts: p[2] } : { label: m, pts: '' };
   });
-  citations.push(locationState.note);
 
-  let priorityScore = Math.min(100, visionScore + questionScore + soilScore);
-  if (postAnswers.gasLeak) priorityScore = Math.max(priorityScore, 95);
+const citasNormas = (normas = []) => normas.map((n) => `${n.norma} · ${n.tema}: ${n.resumen || ''}`.trim());
 
-  let level = 'VERDE';
-  let headline = 'HABITABLE CON PRECAUCIÓN';
-  let subtext =
-    'No se observan daños estructurales graves inmediatos. Mantenga precaución ante réplicas.';
-
-  if (
-    postAnswers.wallTiltedOrColumnFailed ||
-    postPresetType === 'short_column' ||
-    geminiVisionAnalysis?.severity === 'ROJO' ||
-    priorityScore >= 72
-  ) {
-    level = 'ROJO';
-    headline = 'NO INGRESAR — RIESGO SEVERO';
-    subtext =
-      'Evacúe de inmediato. La estructura presenta pérdida de capacidad resistente y puede colapsar ante una réplica.';
-  } else if (
-    postAnswers.diagonalCracks ||
-    postPresetType === 'diagonal_x' ||
-    geminiVisionAnalysis?.severity === 'AMBAR' ||
-    priorityScore >= 38
-  ) {
-    level = 'AMBAR';
-    headline = 'ACCESO RESTRINGIDO — REVISIÓN URGENTE';
-    subtext =
-      'No pernocte en la vivienda. Ingrese solo brevemente para retirar documentos o medicinas.';
-  }
-
-  if (postAnswers.gasLeak) {
-    immediateActions.push(
+// Acciones inmediatas fijas por semáforo (no las inventa la IA)
+function accionesInmediatas(level, hayGas) {
+  const acciones = [];
+  if (hayGas) {
+    acciones.push(
       'ALERTA DE GAS: No encienda fósforos, velas ni interruptores eléctricos. Cierre la llave general de gas solo si está al alcance y salga al exterior.'
     );
   }
-
   if (level === 'ROJO') {
-    immediateActions.push(
-      'Evacúe a todos los ocupantes hacia una zona abierta alejada de fachadas, postes y cables.'
-    );
-    immediateActions.push(
-      'Corte la llave general eléctrica (tablero) únicamente si puede hacerlo sin ingresar a zonas dañadas.'
-    );
-    immediateActions.push(
-      'Comparta su ficha QR con Defensa Civil / Municipalidad para inspección prioritaria.'
-    );
+    acciones.push('Evacúe a todos los ocupantes hacia una zona abierta alejada de fachadas, postes y cables.');
+    acciones.push('Corte la llave general eléctrica (tablero) únicamente si puede hacerlo sin ingresar a zonas dañadas.');
+    acciones.push('Su caso ya está en la cola del ingeniero, ordenado por prioridad.');
   } else if (level === 'AMBAR') {
-    immediateActions.push(
-      'Aísle las habitaciones con grietas diagonales y evite acercarse a parapetos o ventanas.'
-    );
-    immediateActions.push(
-      'Prepare su mochila de emergencia y tenga lista la ruta de evacuación ante réplicas.'
-    );
+    acciones.push('No pernocte en la vivienda. Aísle las habitaciones con grietas y evite acercarse a parapetos o ventanas.');
+    acciones.push('Prepare su mochila de emergencia y tenga lista la ruta de evacuación ante réplicas.');
   } else {
-    immediateActions.push(
-      'Verifique que no existan fugas de agua ni cortocircuitos antes de restablecer los servicios.'
-    );
-    immediateActions.push(
-      'Despeje rutas de salida y mantenga el celular cargado con su ficha de registro.'
-    );
+    acciones.push('Verifique que no existan fugas de agua ni cortocircuitos antes de restablecer los servicios.');
+    acciones.push('Despeje rutas de salida y vigile si las grietas crecen después de las réplicas.');
   }
+  return acciones;
+}
 
+const TEXTOS_DESPUES = {
+  ROJO: ['NO INGRESAR — RIESGO SEVERO', 'Evacúe de inmediato. El daño visible puede comprometer la estructura ante una réplica.'],
+  AMBAR: ['ACCESO RESTRINGIDO — REVISIÓN URGENTE', 'No pernocte en la vivienda. Ingrese solo brevemente para retirar documentos o medicinas.'],
+  VERDE: ['HABITABLE CON PRECAUCIÓN', 'No se observan daños estructurales graves. Mantenga precaución ante réplicas.'],
+};
+
+// Respuesta de /analizar (modo despues) -> la forma que usa la pantalla de resultado
+function adaptarDespues(r) {
+  const level = SEMAFORO[r.nivel] || 'AMBAR';
+  const [headline, subtext] = TEXTOS_DESPUES[level];
   return {
     level,
     headline,
     subtext,
-    priorityScore,
-    hasGasAlert: postAnswers.gasLeak,
-    citations: Array.from(new Set(citations)),
-    immediateActions,
-    breakdown,
-    isRealGeminiVision: Boolean(geminiVisionAnalysis),
-    confidence: geminiVisionAnalysis?.confidencePercent || 95.6
+    priorityScore: r.prioridad,
+    hasGasAlert: Boolean(r.alerta),
+    breakdown: desglose(r.motivos),
+    immediateActions: accionesInmediatas(level, r.alerta),
+    citations: [`Qué vio la IA: ${r.que_vi}`, `Por qué: ${r.por_que}`, ...citasNormas(r.normas)],
+    confidence: Math.round((r.confianza || 0) * 100),
+    proveedor: r.proveedor,
+    fotoSugerida: r.foto_adicional_sugerida,
   };
-}
-
-function computePreventivePlan({ preAnswers, locationState }) {
-  const actions = [];
-  const breakdown = [];
-  let preScore = 15;
-
-  if (preAnswers.selfBuilt) {
-    preScore += 24;
-    breakdown.push({ label: 'Autoconstrucción sin supervisión técnica', pts: '+24' });
-    actions.push({
-      priority: '1. Urgente',
-      title: 'Evaluación estructural y planos de replanteo',
-      detail:
-        'Verificar continuidad vertical de muros portantes y columnas de confinamiento (RNE E.070).',
-      cost: '$'
-    });
-  }
-
-  if (preAnswers.brickType === 'pandereta') {
-    preScore += 24;
-    breakdown.push({ label: 'Ladrillo pandereta en muros portantes', pts: '+24' });
-    actions.push({
-      priority: '2. Prioritario',
-      title: 'Refuerzo de muros de ladrillo tubular (pandereta)',
-      detail:
-        'El ladrillo pandereta está prohibido en muros portantes (RNE E.070 Art. 5.3). Encamisar muros críticos con malla electrosoldada.',
-      cost: '$$'
-    });
-  } else if (preAnswers.brickType === 'adobe') {
-    preScore += 30;
-    breakdown.push({ label: 'Albañilería de adobe sin refuerzo', pts: '+30' });
-    actions.push({
-      priority: '1. Urgente',
-      title: 'Refuerzo con geomalla biaxial o malla electrosoldada',
-      detail: 'Confinar encuentros en esquinas y colocar viga collar superior según RNE E.080.',
-      cost: '$$'
-    });
-  } else {
-    breakdown.push({ label: 'Ladrillo King Kong de arcilla/concreto', pts: '+6' });
-    preScore += 6;
-  }
-
-  if (Number(preAnswers.floors) >= 3) {
-    preScore += 18;
-    breakdown.push({ label: `Edificación de ${preAnswers.floors} pisos`, pts: '+18' });
-    actions.push({
-      priority: '3. Importante',
-      title: 'Arriostre de parapetos y muros libres en niveles altos',
-      detail:
-        'Construir columnetas y viguetas de amarre en azoteas y voladizos (RNE E.070 Cap. 9).',
-      cost: '$'
-    });
-  }
-
-  const soilPts = locationState.riskPoints || 4;
-  preScore += soilPts;
-  breakdown.push({
-    label: `Microzonificación sísmica (${locationState.factorS})`,
-    pts: `+${soilPts}`
-  });
-
-  if (preAnswers.softSoil || locationState.riskPoints >= 12) {
-    actions.push({
-      priority: '4. Estructural',
-      title: 'Amarrar cimentación y controlar humedad en base',
-      detail:
-        'Incorporar vigas de cimentación para evitar asentamientos diferenciales en suelo blando/arena (RNE E.050 / E.030).',
-      cost: '$$$'
-    });
-  }
-
-  if (actions.length === 0) {
-    actions.push({
-      priority: 'Preventivo',
-      title: 'Mantenimiento periódico y anclaje de mobiliario',
-      detail: 'Fijar estantes altos, terma y balón de gas a muros; revisar juntas de dilatación.',
-      cost: '$'
-    });
-  }
-
-  preScore = Math.min(96, preScore);
-  const levelColor = preScore >= 68 ? 'ROJO' : preScore >= 42 ? 'AMBAR' : 'VERDE';
-  return { actions, preScore, levelColor, breakdown };
 }
 
 /* ============================================================================
@@ -878,7 +569,7 @@ function downloadReportTextFile(report, onSuccess) {
     `MODALIDAD     : ${
       report.type === 'DESPUÉS'
         ? 'TRIAJE INMEDIATO POST-SISMO (AGENTE IA)'
-        : 'EVALUACIÓN PREVENTIVA PRE-SISMO (INGENIERO CIP)'
+        : 'EVALUACIÓN PREVENTIVA PRE-SISMO'
     }`,
     `FECHA / HORA  : ${report.date}`,
     `ESTADO ACTUAL : ${report.status}`,
@@ -909,7 +600,7 @@ function downloadReportTextFile(report, onSuccess) {
     lines.push(`   Profesional     : ${report.engineerReview.engineerName}`);
     lines.push(`   Registro        : ${report.engineerReview.cipCode}`);
     lines.push(`   Fecha Firma     : ${report.engineerReview.signedAt}`);
-    lines.push(`   Dictamen CIP    : ${report.engineerReview.verdict}`);
+    lines.push(`   Dictamen        : ${report.engineerReview.verdict}`);
     lines.push(`   Observaciones   : ${report.engineerReview.notes}`);
   }
 
@@ -1125,10 +816,10 @@ function ExplainablePhotoViewer({
   compact = false
 }) {
   const [showOverlay, setShowOverlay] = useState(true);
-  const boxes =
-    customBoxes ||
-    EXPLAINABLE_AI_ANNOTATIONS[annotationKey] ||
-    EXPLAINABLE_AI_ANNOTATIONS.custom;
+  // Las marcas son ilustrativas y solo van sobre las muestras dibujadas: en una foto real la IA
+  // describe el daño en texto (no da coordenadas), asi que no se inventan recuadros.
+  const esMuestra = Object.values(TECHNICAL_SVGS).includes(imageUrl);
+  const boxes = customBoxes || (esMuestra && EXPLAINABLE_AI_ANNOTATIONS[annotationKey]) || [];
 
   const colorMap = {
     ROJO: { border: 'border-red-500', fill: 'bg-red-600/20', tag: 'bg-red-700 text-white' },
@@ -1178,11 +869,11 @@ function ExplainablePhotoViewer({
           );
         })}
 
-      {!compact && (
+      {!compact && boxes.length > 0 && (
         <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
           <span className="text-[9px] font-mono font-extrabold bg-slate-950/85 text-emerald-400 border border-slate-700 px-2 py-0.5 rounded-md flex items-center gap-1 max-w-[72%] truncate">
             <ScanSearch className="w-3 h-3 shrink-0" />
-            <span className="truncate">{boxes[0]?.norm || 'RNE E.070 · IA'}</span>
+            <span className="truncate">Muestra ilustrativa</span>
           </span>
           <button
             type="button"
@@ -1388,10 +1079,10 @@ function SafeEvacuationMapCard({ zoneId, district, isTsunamiZone }) {
 
 function ReviewTimeline({ stage }) {
   const steps = [
-    { num: 1, title: 'Recibido en servidor SismoTriaje', desc: '3 fotos y datos RNE E.030 cargados' },
-    { num: 2, title: 'Asignado a cola de Ingeniero Civil CIP', desc: 'Priorizado según perfil de suelo' },
-    { num: 3, title: 'En evaluación estructural', desc: 'Revisión de muros, columnas y losa' },
-    { num: 4, title: 'Dictamen firmado y plan de refuerzo', desc: 'Validado por profesional colegiado' }
+    { num: 1, title: 'Resultado preliminar de IA', desc: 'Fotos analizadas y normas citadas' },
+    { num: 2, title: 'En la cola del ingeniero', desc: 'Ordenado por prioridad 0–100' },
+    { num: 3, title: 'Revisión del ingeniero', desc: 'Confirma o corrige el nivel de la IA' },
+    { num: 4, title: 'Revisado', desc: 'Con cuenta ves su nota en "Mis reportes"' }
   ];
 
   return (
@@ -1498,7 +1189,7 @@ function GuidedSlotCard({ stepNum, title, hint, image, annotationKey, onFile, on
           <ExplainablePhotoViewer
             imageUrl={image}
             annotationKey={annotationKey || 'custom'}
-            badgeTitle="Pre-análisis IA para Ing. CIP"
+            badgeTitle="Foto para el análisis"
           />
           <div className="flex justify-end">
             <label className="bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">
@@ -2142,30 +1833,32 @@ export default function App() {
 
   const [savedReports, setSavedReports] = useState(() => {
     try {
-      const saved = localStorage.getItem('sismotriaje_reports_v1');
+      const saved = localStorage.getItem('sismotriaje_reports_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {}
-    return INITIAL_REPORTS;
+    return [];
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('sismotriaje_reports_v1', JSON.stringify(savedReports));
+      localStorage.setItem('sismotriaje_reports_v2', JSON.stringify(savedReports));
     } catch {}
   }, [savedReports]);
 
   const [lastGeneratedReport, setLastGeneratedReport] = useState(null);
-  const [expandedReportId, setExpandedReportId] = useState('PREV-2026-3109');
+  const [expandedReportId, setExpandedReportId] = useState(null);
 
   // 6. Estados de formularios DESPUÉS (IA) y ANTES (Ingeniero CIP)
   const [postImage, setPostImage] = useState(null);
   const [postPresetType, setPostPresetType] = useState(null);
   const [customAiBoxes, setCustomAiBoxes] = useState(null);
-  const [geminiVisionAnalysis, setGeminiVisionAnalysis] = useState(null);
+  const [resultadoDespues, setResultadoDespues] = useState(null);
+  const [errorAnalisis, setErrorAnalisis] = useState(null);
   const [postAnswers, setPostAnswers] = useState({
+    peopleInside: false,
     gasLeak: false,
     wallTiltedOrColumnFailed: false,
     diagonalCracks: false,
@@ -2193,41 +1886,8 @@ export default function App() {
   const unreadEngineerCount = savedReports.filter((r) => r.isUnreadResponse).length;
 
   // =========================================================================
-  // CONTROLADORES DE FLUJO, GPS Y SIMULACIÓN DE INGENIERO CIP
+  // CONTROLADORES DE FLUJO Y GPS
   // =========================================================================
-  const handleSimulateEngineerApproval = (reportId) => {
-    const plan = computePreventivePlan({ preAnswers, locationState });
-    const verdictText =
-      plan.levelColor === 'ROJO'
-        ? 'VULNERABILIDAD ALTA — INTERVENCIÓN ESTRUCTURAL PRIORITARIA'
-        : plan.levelColor === 'AMBAR'
-        ? 'VULNERABILIDAD MEDIA-ALTA — REQUIERE REFORZAMIENTO'
-        : 'VULNERABILIDAD BAJA — MANTENIMIENTO PREVENTIVO';
-
-    setSavedReports((prev) =>
-      prev.map((rep) => {
-        if (rep.id !== reportId) return rep;
-        return {
-          ...rep,
-          reviewStage: 4,
-          isUnreadResponse: true,
-          status: 'FIRMADO POR INGENIERO CIP · Revisión completada',
-          title: 'DICTAMEN PREVENTIVO FIRMADO POR INGENIERO CIP',
-          summary: `Evaluación estructural completada y firmada por el Ing. Civil Carlos Huamán (CIP 162410) para ${rep.district}.`,
-          engineerReview: {
-            engineerName: 'Ing. Carlos E. Huamán Paredes',
-            cipCode: 'CIP N° 162410 · Colegiado Habilitado',
-            signedAt: 'Ahora mismo · Validado en Panel CIP',
-            verdict: verdictText,
-            notes: `Se analizaron las 3 fotografías guiadas (fachada, muros/columnas y losa aligerada) junto con la microzonificación sísmica ${rep.factorS}. Siga el plan de acción priorizado adjunto.`,
-            actionPlan: plan.actions
-          }
-        };
-      })
-    );
-    notify('¡Respuesta recibida! Un Ingeniero CIP firmó tu evaluación preventiva');
-  };
-
   const handleStartFlowWithLocationCheck = (targetMode) => {
     setActiveTab('inicio');
     if (locationState.status === 'pending') {
@@ -2252,6 +1912,7 @@ export default function App() {
         riskPoints: zone.riskPoints,
         isCoastalTsunami: zone.isCoastalTsunami,
         coords: { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) },
+        gpsReal: sourceLabel === 'GPS exacto',
         note: zone.note
       });
       setIsLocatingGPS(false);
@@ -2331,8 +1992,10 @@ export default function App() {
     setPostImage(null);
     setPostPresetType(null);
     setCustomAiBoxes(null);
-    setGeminiVisionAnalysis(null);
+    setResultadoDespues(null);
+    setErrorAnalisis(null);
     setPostAnswers({
+      peopleInside: false,
       gasLeak: false,
       wallTiltedOrColumnFailed: false,
       diagonalCracks: false,
@@ -2352,23 +2015,22 @@ export default function App() {
         setPostImage(reader.result);
         setPostPresetType('custom');
         setCustomAiBoxes(null);
-        setGeminiVisionAnalysis(null);
-        notify('Fotografía cargada · Lista para análisis IA multimodal');
+        notify('Fotografía cargada');
       } else {
         setPreImages((prev) => ({ ...prev, [target]: reader.result }));
-        notify('Fotografía adjuntada para revisión del Ing. CIP');
+        notify('Fotografía adjuntada');
       }
     };
     reader.readAsDataURL(file);
   };
 
   const applyPostPreset = (type) => {
-    setGeminiVisionAnalysis(null);
     setCustomAiBoxes(null);
     if (type === 'diagonal_x') {
       setPostImage(TECHNICAL_SVGS.post_diagonal_x);
       setPostPresetType('diagonal_x');
       setPostAnswers({
+        peopleInside: false,
         gasLeak: false,
         wallTiltedOrColumnFailed: false,
         diagonalCracks: true,
@@ -2379,6 +2041,7 @@ export default function App() {
       setPostImage(TECHNICAL_SVGS.post_short_column);
       setPostPresetType('short_column');
       setPostAnswers({
+        peopleInside: false,
         gasLeak: true,
         wallTiltedOrColumnFailed: true,
         diagonalCracks: true,
@@ -2389,6 +2052,7 @@ export default function App() {
       setPostImage(TECHNICAL_SVGS.post_hairline);
       setPostPresetType('hairline');
       setPostAnswers({
+        peopleInside: false,
         gasLeak: false,
         wallTiltedOrColumnFailed: false,
         diagonalCracks: false,
@@ -2408,130 +2072,95 @@ export default function App() {
   };
 
   const handleNextStep = async () => {
-    if (flowMode === 'despues' && step === 2) {
-      setStep(3);
-      let aiRes = null;
-
-      if (postImage && postPresetType === 'custom') {
-        aiRes = await analyzeStructuralImageWithGemini(postImage, locationState);
-        if (aiRes) {
-          setGeminiVisionAnalysis(aiRes);
-          setCustomAiBoxes([
-            {
-              id: 'gemini-box-1',
-              x: Math.min(70, Math.max(5, Math.round(aiRes.boxX || 18))),
-              y: Math.min(70, Math.max(5, Math.round(aiRes.boxY || 18))),
-              w: Math.min(85, Math.max(15, Math.round(aiRes.boxW || 58))),
-              h: Math.min(85, Math.max(15, Math.round(aiRes.boxH || 58))),
-              severity: aiRes.severity || 'AMBAR',
-              label: aiRes.pathologyTitle || 'Daño estructural detectado',
-              norm: `${aiRes.normCitation || 'RNE E.070'} · Confianza ${Math.round(
-                aiRes.confidencePercent || 92
-              )}%`
-            }
-          ]);
-        }
-      }
-
-      setTimeout(() => {
-        const res = computePostSeismicTriage({
-          postPresetType,
-          postAnswers,
-          locationState,
-          geminiVisionAnalysis: aiRes
-        });
-        const ticketCode = `TRJ-2026-${Math.floor(1000 + Math.random() * 8999)}`;
-        const reportObj = {
-          id: ticketCode,
-          type: 'DESPUÉS',
-          date: 'Hoy · Ahora mismo',
-          zoneId: locationState.zoneId,
-          district: locationState.district,
-          soilType: locationState.soilType,
-          factorS: locationState.factorS,
-          isCoastalTsunami: locationState.isCoastalTsunami,
-          coords: locationState.coords,
-          gpsAuthorized: locationState.status === 'granted',
-          evidenceImg: postImage || TECHNICAL_SVGS.post_diagonal_x,
-          detectionKey: postPresetType || 'diagonal_x',
-          customBoxes: aiRes
-            ? [
-                {
-                  id: 'gemini-box-1',
-                  x: Math.min(70, Math.max(5, Math.round(aiRes.boxX || 18))),
-                  y: Math.min(70, Math.max(5, Math.round(aiRes.boxY || 18))),
-                  w: Math.min(85, Math.max(15, Math.round(aiRes.boxW || 58))),
-                  h: Math.min(85, Math.max(15, Math.round(aiRes.boxH || 58))),
-                  severity: aiRes.severity || 'AMBAR',
-                  label: aiRes.pathologyTitle || 'Daño estructural detectado',
-                  norm: `${aiRes.normCitation || 'RNE E.070'} · Confianza ${Math.round(
-                    aiRes.confidencePercent || 92
-                  )}%`
-                }
-              ]
-            : null,
-          semaphore: res.level,
-          score: res.priorityScore,
-          scoreBreakdown: res.breakdown,
-          reviewStage: 4,
-          isUnreadResponse: false,
-          title: res.headline,
-          summary: res.citations[0],
-          norms: ['RNE E.070', 'RNE E.060', `RNE E.030 (${locationState.factorS})`, 'ATC-20'],
-          status: isOnline
-            ? 'DICTAMEN IA INMEDIATO COMPLETADO'
-            : 'GUARDADO OFFLINE · PENDIENTE SINCRONIZACIÓN',
-          gasAlert: res.hasGasAlert
-        };
-        setLastGeneratedReport(reportObj);
-        setSavedReports((prev) => [reportObj, ...prev]);
-        setExpandedReportId(ticketCode);
-        setStep(4);
-      }, aiRes ? 350 : 1250);
-    } else if (flowMode === 'antes' && step === 2) {
-      setStep(3);
-      setTimeout(() => {
-        const ticketCode = `PREV-2026-${Math.floor(1000 + Math.random() * 8999)}`;
-        const payload = computePreventivePlan({ preAnswers, locationState });
-        const reportObj = {
-          id: ticketCode,
-          type: 'ANTES',
-          date: 'Hoy · Ahora mismo',
-          zoneId: locationState.zoneId,
-          district: locationState.district,
-          soilType: locationState.soilType,
-          factorS: locationState.factorS,
-          isCoastalTsunami: locationState.isCoastalTsunami,
-          coords: locationState.coords,
-          gpsAuthorized: locationState.status === 'granted',
-          preImagesSnapshot: {
-            facade: preImages.facade || TECHNICAL_SVGS.pre_facade,
-            wall: preImages.wall || TECHNICAL_SVGS.pre_wall,
-            roof: preImages.roof || TECHNICAL_SVGS.pre_roof
-          },
-          semaphore: payload.levelColor,
-          score: payload.preScore,
-          scoreBreakdown: payload.breakdown,
-          reviewStage: 1,
-          isUnreadResponse: false,
-          title: 'EXPEDIENTE PREVENTIVO EN COLA DE INGENIERO CIP',
-          summary: `Solicitud preventiva enviada al servidor (POST /api/v1/preventive-cases) con 3 evidencias fotográficas anotadas con IA y parámetros constructivos (${
-            preAnswers.selfBuilt ? 'Autoconstruida' : 'Con planos'
-          }, ladrillo ${preAnswers.brickType}, ${
-            preAnswers.floors
-          } pisos). En espera de evaluación y firma de Ingeniero Civil CIP.`,
-          norms: ['RNE E.070 (Albañilería Confinada)', `RNE E.030 (${locationState.factorS})`],
-          status: 'ENVIADO A COLA DEL INGENIERO CIP · Revisión estimada 24–48 h',
-          gasAlert: false,
-          engineerReview: null
-        };
-        setLastGeneratedReport(reportObj);
-        setSavedReports((prev) => [reportObj, ...prev]);
-        setExpandedReportId(ticketCode);
-        setStep(4);
-      }, 1300);
-    } else {
+    if (step !== 2 || (flowMode !== 'despues' && flowMode !== 'antes')) {
       setStep((prev) => prev + 1);
+      return;
+    }
+    const esDespues = flowMode === 'despues';
+    const fotos = esDespues
+      ? [postImage].filter(Boolean)
+      : [preImages.facade, preImages.wall, preImages.roof].filter(Boolean);
+    if (!fotos.length) {
+      setErrorAnalisis(esDespues ? 'Toma o elige una foto del daño primero.' : 'Agrega al menos una foto de tu casa.');
+      return;
+    }
+    setErrorAnalisis(null);
+    setStep(3);
+    const sn = (v) => (v ? 'si' : 'no');
+    try {
+      const r = await analizarEnServidor({
+        modo: flowMode,
+        fotos,
+        coords: locationState.gpsReal ? locationState.coords : null,
+        tipoEstructura: esDespues ? 'no_se' : preAnswers.brickType === 'adobe' ? 'adobe' : 'albanileria',
+        respuestas: esDespues
+          ? {
+              personas: sn(postAnswers.peopleInside),
+              inclinacion: sn(postAnswers.wallTiltedOrColumnFailed),
+              puertas: sn(postAnswers.doorsJammed),
+              gas: sn(postAnswers.gasLeak)
+            }
+          : {
+              pisos: preAnswers.floors === '1' ? '1' : preAnswers.floors === '2' ? '2' : '3_o_mas',
+              construyo: preAnswers.selfBuilt ? 'familia' : 'ingeniero',
+              antiguedad: 'no_se',
+              ampliaciones: 'no_se'
+            }
+      });
+      const ticketCode = r.id ? `CASO-${r.id}` : `LOCAL-${Date.now().toString().slice(-6)}`;
+      const comun = {
+        id: ticketCode,
+        date: new Date().toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }),
+        zoneId: locationState.zoneId,
+        district: locationState.district,
+        soilType: locationState.soilType,
+        factorS: locationState.factorS,
+        isCoastalTsunami: locationState.isCoastalTsunami,
+        coords: locationState.coords,
+        gpsAuthorized: locationState.status === 'granted',
+        semaphore: SEMAFORO[r.nivel] || 'AMBAR',
+        score: r.prioridad,
+        scoreBreakdown: desglose(r.motivos),
+        norms: (r.normas || []).map((n) => n.norma),
+        gasAlert: Boolean(r.alerta),
+        isUnreadResponse: false,
+        engineerReview: null,
+        analisis: r,
+        // 1 = solo en este celular; 2 = en la cola del ingeniero (panel)
+        reviewStage: r.guardado ? 2 : 1,
+        status: r.guardado
+          ? 'EN COLA DEL INGENIERO · Pendiente de revisión'
+          : 'SOLO EN ESTE CELULAR · No llegó al panel'
+      };
+      let reportObj;
+      if (esDespues) {
+        const res = adaptarDespues(r);
+        setResultadoDespues(res);
+        reportObj = {
+          ...comun,
+          type: 'DESPUÉS',
+          evidenceImg: postImage,
+          detectionKey: postPresetType || 'custom',
+          customBoxes: null,
+          title: res.headline,
+          summary: r.que_vi
+        };
+      } else {
+        reportObj = {
+          ...comun,
+          type: 'ANTES',
+          preImagesSnapshot: { ...preImages },
+          title: `VULNERABILIDAD ${String(r.nivel).toUpperCase()} · RESULTADO PRELIMINAR IA`,
+          summary: r.por_que
+        };
+      }
+      setLastGeneratedReport(reportObj);
+      setSavedReports((prev) => [reportObj, ...prev]);
+      setExpandedReportId(ticketCode);
+      setStep(4);
+    } catch (e) {
+      setErrorAnalisis(e.message);
+      setStep(2);
     }
   };
 
@@ -2667,6 +2296,8 @@ export default function App() {
                 <span>A salvo</span>
               </button>
 
+              <CuentaCiudadano compacto />
+
               {flowMode !== 'home' && activeTab === 'inicio' && (
                 <button
                   type="button"
@@ -2761,11 +2392,11 @@ export default function App() {
                         <div className="flex items-center gap-2">
                           <span className="text-base font-extrabold text-slate-900">ANTES</span>
                           <span className="text-[10px] font-extrabold uppercase bg-slate-200 text-slate-800 px-2 py-0.5 rounded-md">
-                            Revisión Ing. CIP
+                            IA + Ingeniero
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-0.5 leading-snug">
-                          Envía 3 fotos guiadas al backend para evaluación y firma de un ingeniero.
+                          3 fotos de tu casa: resultado de IA al instante y revisión de un ingeniero.
                         </p>
                       </div>
                       <ChevronRight className="w-5 h-5 text-slate-900 shrink-0 group-hover:translate-x-0.5 transition-transform" />
@@ -2882,7 +2513,7 @@ export default function App() {
                         <span className="block text-xs font-bold text-slate-900">
                           Simular 3 Fotos
                         </span>
-                        <span className="block text-[10px] text-slate-500">Enviar a Ing. CIP</span>
+                        <span className="block text-[10px] text-slate-500">Resultado IA + ingeniero</span>
                       </button>
                     </div>
                   </div>
@@ -2926,8 +2557,8 @@ export default function App() {
                           </h2>
                         </div>
                         <p className="text-xs text-slate-600 leading-relaxed">
-                          Toma una foto clara de la grieta en el muro, columna o techo. Si subes una
-                          foto real, Gemini Vision analizará la falla estructural en vivo.
+                          Toma una foto clara de la grieta en el muro, columna o techo. La IA la
+                          analiza en el servidor y cita la norma peruana que aplica.
                         </p>
 
                         {postImage ? (
@@ -2955,8 +2586,7 @@ export default function App() {
                                   setPostImage(null);
                                   setPostPresetType(null);
                                   setCustomAiBoxes(null);
-                                  setGeminiVisionAnalysis(null);
-                                }}
+                                                          }}
                                 className="min-h-[48px] px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-500"
                               >
                                 Quitar
@@ -3094,6 +2724,11 @@ export default function App() {
 
                         <div className="space-y-2 pt-1">
                           <TactileToggleRow
+                            label="¿Hay personas dentro de la vivienda?"
+                            value={postAnswers.peopleInside}
+                            onChange={(val) => setPostAnswers((prev) => ({ ...prev, peopleInside: val }))}
+                          />
+                          <TactileToggleRow
                             label="¿Algún muro está inclinado o una columna perdió concreto?"
                             value={postAnswers.wallTiltedOrColumnFailed}
                             onChange={(val) =>
@@ -3130,6 +2765,12 @@ export default function App() {
                         </div>
                       </div>
 
+                      {errorAnalisis && (
+                        <p role="alert" className="text-xs font-semibold text-red-800 bg-red-50 border border-red-200 rounded-xl p-3">
+                          {errorAnalisis}
+                        </p>
+                      )}
+
                       <button
                         type="button"
                         onClick={handleNextStep}
@@ -3152,26 +2793,21 @@ export default function App() {
                           Agente Estructural IA Evaluando...
                         </h3>
                         <p className="text-xs text-slate-500">
-                          Analizando patología visual y aplicando RNE E.070, E.060, ATC-20 y{' '}
-                          {locationState.factorS}...
+                          Puede tardar unos segundos. Groq primero; si falla, Gemini.
                         </p>
                       </div>
                       <div className="bg-slate-50 rounded-xl p-3 text-left text-[11px] font-mono text-slate-600 space-y-1 border border-slate-200">
-                        <div>[OK] Visión computacional / Gemini Vision</div>
-                        <div>[OK] Cruce suelo CISMID ({locationState.factorS})</div>
-                        <div>[OK] Verificación normativa RNE E.070 / E.060</div>
+                        <div>1. Agente visión: describe el daño de la foto</div>
+                        <div>2. Agente normas: elige normas del catálogo fijo</div>
+                        <div>3. Prioridad 0–100 con fórmula fija</div>
                       </div>
                     </div>
                   )}
 
                   {step === 4 &&
                     (() => {
-                      const result = computePostSeismicTriage({
-                        postPresetType,
-                        postAnswers,
-                        locationState,
-                        geminiVisionAnalysis
-                      });
+                      const result = resultadoDespues;
+                      if (!result) return null;
                       const theme =
                         result.level === 'ROJO'
                           ? {
@@ -3303,7 +2939,7 @@ export default function App() {
                                 <span>Reporte Gráfico · Patología Detectada</span>
                               </span>
                               <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                                {result.isRealGeminiVision ? 'Gemini Vision IA' : 'Explainable AI'}
+                                IA: {result.proveedor}
                               </span>
                             </div>
                             <ExplainablePhotoViewer
@@ -3312,7 +2948,18 @@ export default function App() {
                               customBoxes={customAiBoxes}
                               badgeTitle="Evidencia Gráfica del Dictamen"
                             />
+                            {result.fotoSugerida && (
+                              <p className="text-[11px] text-slate-600">
+                                Foto que ayudaría al ingeniero: {result.fotoSugerida}
+                              </p>
+                            )}
                           </div>
+
+                          <p className="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-2xl p-3 leading-relaxed">
+                            Resultado preliminar de IA. {lastGeneratedReport?.analisis?.guardado
+                              ? 'Tu caso ya está en la cola del ingeniero, ordenado por prioridad. Con cuenta ves su revisión en "Mis reportes".'
+                              : 'No llegó al panel del ingeniero; si el daño es grave, llama al 116 o al 115.'}
+                          </p>
 
                           <div className="space-y-2">
                             <button
@@ -3428,7 +3075,7 @@ export default function App() {
                     <div className="flex items-center justify-between text-[11px] font-bold mb-2">
                       <span className="text-slate-900 uppercase tracking-wider flex items-center gap-1">
                         <UserCheck className="w-3.5 h-3.5 text-slate-700" />
-                        <span>Evaluación Preventiva (Ing. CIP)</span>
+                        <span>Evaluación Preventiva</span>
                       </span>
                       <span className="text-slate-500">Paso {step} de 4</span>
                     </div>
@@ -3453,7 +3100,7 @@ export default function App() {
                               1
                             </span>
                             <h2 className="text-base font-extrabold text-slate-900">
-                              3 Fotos guiadas para el Ing. CIP
+                              3 fotos guiadas de tu casa
                             </h2>
                           </div>
                           <button
@@ -3466,8 +3113,8 @@ export default function App() {
                         </div>
 
                         <p className="text-xs text-slate-600 leading-relaxed">
-                          Un <strong>Ingeniero Civil colegiado (CIP)</strong> revisará estas 3
-                          vistas desde el panel técnico para emitir tu dictamen preventivo.
+La IA da un resultado preliminar al instante y un <strong>ingeniero civil</strong> lo
+                          revisa después desde su panel.
                         </p>
 
                         <div className="space-y-2.5">
@@ -3628,11 +3275,17 @@ export default function App() {
                       <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-amber-950">
                         <UserCheck className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
                         <p className="leading-relaxed text-[11px]">
-                          <strong>Paquete Técnico con Anotaciones IA:</strong> Las 3 fotografías con
-                          sus recuadros de pre-detección estructural se enviarán al backend para
-                          evaluación y firma de un <strong>Ingeniero Civil CIP</strong> (24–48 hrs).
+                          <strong>Qué pasa al enviar:</strong> la IA revisa tus 3 fotos y te da un
+                          resultado preliminar con las normas que aplican. Luego un <strong>ingeniero
+                          civil</strong> lo revisa en su panel y puede corregirlo.
                         </p>
                       </div>
+
+                      {errorAnalisis && (
+                        <p role="alert" className="text-xs font-semibold text-red-800 bg-red-50 border border-red-200 rounded-xl p-3">
+                          {errorAnalisis}
+                        </p>
+                      )}
 
                       <button
                         type="button"
@@ -3640,7 +3293,7 @@ export default function App() {
                         className="w-full min-h-[54px] py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
                       >
                         <Send className="w-4 h-4" />
-                        <span>Enviar expediente al Ingeniero CIP</span>
+                        <span>Analizar y enviar al ingeniero</span>
                       </button>
                     </div>
                   )}
@@ -3650,11 +3303,10 @@ export default function App() {
                       <div className="w-14 h-14 rounded-full border-4 border-slate-200 border-t-slate-900 animate-spin mx-auto" />
                       <div className="space-y-1">
                         <h3 className="text-base font-extrabold text-slate-900">
-                          Registrando expediente en Backend...
+                          Analizando tu vivienda...
                         </h3>
                         <p className="text-xs text-slate-500">
-                          Empaquetando 3 evidencias fotográficas + coordenadas{' '}
-                          {locationState.factorS} para revisión de Ingeniero Civil CIP...
+                          La IA revisa tus fotos y elige las normas del catálogo. Puede tardar unos segundos.
                         </p>
                       </div>
                     </div>
@@ -3678,33 +3330,29 @@ export default function App() {
                           >
                             <div className="flex items-center justify-between">
                               <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">
-                                {isSigned
-                                  ? 'Dictamen Firmado por Ingeniero CIP'
-                                  : 'En Cola de Revisión Técnica'}
+{isSigned ? 'Revisado por un ingeniero' : 'Resultado preliminar de IA'}
                               </span>
                               <span className="text-xs font-mono font-bold text-amber-300">
                                 {currentReport?.id}
                               </span>
                             </div>
                             <h2 className="text-base font-extrabold leading-snug">
-                              {isSigned
-                                ? 'Tu vivienda ya fue evaluada por un Ingeniero Civil'
-                                : 'Solicitud recibida · Esperando evaluación del Ingeniero'}
+                              {currentReport?.title}
                             </h2>
                             <p className="text-xs text-slate-200 leading-relaxed">
-                              {isSigned
-                                ? `Firmado por ${currentReport.engineerReview.engineerName} (${currentReport.engineerReview.cipCode}).`
-                                : 'Tiempo estimado de respuesta: 24 a 48 horas. Puedes consultar el avance en tiempo real aquí o en "Mis Reportes".'}
+                              {currentReport?.analisis?.guardado
+                                ? 'Tu caso está en la cola del ingeniero. Con cuenta ves su revisión en "Mis reportes".'
+                                : 'No llegó al panel del ingeniero: guárdalo o vuelve a intentarlo.'}
                             </p>
                           </div>
 
                           <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs">
                             <div className="flex items-center justify-between">
                               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                                Seguimiento en Backend
+                                Seguimiento
                               </h3>
                               <span className="text-[10px] font-mono text-slate-500">
-                                POST /preventive-cases
+                                Prioridad {currentReport?.score}/100
                               </span>
                             </div>
 
@@ -3713,7 +3361,7 @@ export default function App() {
                             <div className="pt-1 border-t border-slate-100 space-y-2">
                               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                                 <ScanSearch className="w-3.5 h-3.5 text-slate-700" />
-                                <span>3 Evidencias con Pre-Anotación IA enviadas al Ing. CIP:</span>
+                                <span>Fotos enviadas:</span>
                               </span>
                               <div className="grid grid-cols-3 gap-1.5">
                                 {[
@@ -3756,16 +3404,31 @@ export default function App() {
                               </div>
                             </div>
 
-                            {!isSigned && (
-                              <div className="pt-2 border-t border-slate-100">
-                                <button
-                                  type="button"
-                                  onClick={() => handleSimulateEngineerApproval(currentReport?.id)}
-                                  className="w-full min-h-[46px] py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-extrabold text-xs flex items-center justify-center gap-2 transition-colors"
-                                >
-                                  <FastForward className="w-4 h-4 text-amber-700" />
-                                  <span>Simular respuesta del Ingeniero CIP (Demo Day)</span>
-                                </button>
+                            {!isSigned && currentReport?.analisis && (
+                              <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                                <p className="text-xs text-slate-800 leading-relaxed">
+                                  {currentReport.analisis.por_que}
+                                </p>
+                                {currentReport.analisis.recomendaciones?.length > 0 && (
+                                  <div className="space-y-1.5">
+                                    <span className="text-[11px] font-extrabold uppercase text-slate-700 block">
+                                      Qué puedes hacer
+                                    </span>
+                                    {currentReport.analisis.recomendaciones.map((rec) => (
+                                      <div key={rec.problema} className="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-[11px]">
+                                        <span className="font-extrabold text-slate-900 block">
+                                          {rec.problema} <span className="font-semibold text-slate-500">(costo {rec.costo})</span>
+                                        </span>
+                                        <span className="text-slate-700">{rec.que_hacer}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                                {currentReport.analisis.normas?.length > 0 && (
+                                  <p className="text-[11px] text-slate-500">
+                                    Normas: {currentReport.analisis.normas.map((n) => `${n.norma} (${n.tema})`).join(' · ')}
+                                  </p>
+                                )}
                               </div>
                             )}
                           </div>
@@ -3823,9 +3486,7 @@ export default function App() {
                             >
                               <Download className="w-4 h-4 text-emerald-400" />
                               <span>
-                                {isSigned
-                                  ? 'Descargar Dictamen Firmado (.txt)'
-                                  : 'Descargar Constancia de Envío (.txt)'}
+Descargar reporte (.txt)
                               </span>
                             </button>
 
@@ -4052,13 +3713,19 @@ export default function App() {
                     Mis Reportes y Dictámenes
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Triajes IA inmediatos y revisiones de Ingenieros CIP
+                    Guardados en este celular. Con cuenta ves la revisión del ingeniero
                   </p>
                 </div>
                 <span className="text-xs font-bold bg-slate-200 text-slate-800 px-2.5 py-1 rounded-full">
                   {savedReports.length}
                 </span>
               </div>
+
+              {savedReports.length === 0 && (
+                <p className="text-xs text-slate-500 bg-white border border-slate-200 rounded-2xl p-4">
+                  Aún no hay reportes en este celular.
+                </p>
+              )}
 
               {savedReports.map((rep) => {
                 const isExpanded = expandedReportId === rep.id;
@@ -4099,7 +3766,7 @@ export default function App() {
                             {rep.semaphore}
                           </span>
                           <span className="text-[10px] font-bold uppercase bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
-                            {rep.type === 'DESPUÉS' ? 'IA Inmediata' : 'Ing. CIP'}
+                            {rep.type === 'DESPUÉS' ? 'Después' : 'Antes'}
                           </span>
                           {rep.isUnreadResponse && (
                             <span className="text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">
@@ -4141,20 +3808,10 @@ export default function App() {
                         {rep.type === 'ANTES' && (
                           <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
                             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-700 block">
-                              Estado de Evaluación Preventiva (Backend)
+                              Estado de la revisión
                             </span>
                             <ReviewTimeline stage={rep.reviewStage || 1} />
 
-                            {!rep.engineerReview && (
-                              <button
-                                type="button"
-                                onClick={() => handleSimulateEngineerApproval(rep.id)}
-                                className="w-full min-h-[42px] py-2 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 font-extrabold text-xs flex items-center justify-center gap-1.5"
-                              >
-                                <FastForward className="w-3.5 h-3.5" />
-                                <span>Simular firma del Ingeniero CIP (Demo)</span>
-                              </button>
-                            )}
                           </div>
                         )}
 

@@ -4,6 +4,7 @@
 //   import CuentaCiudadano from './CuentaCiudadano.jsx'      -> botón para la cabecera
 //   import { cabeceraSesion } from './supabase.js'           -> headers del fetch a /analizar
 import { useEffect, useState } from "react";
+import { UserRound } from "lucide-react";
 import { supabase, useSesion } from "./supabase.js";
 
 const ESTILOS_NIVEL = {
@@ -183,20 +184,28 @@ function MisReportes({ usuarioId }) {
   );
 }
 
-export default function CuentaCiudadano() {
+// compacto: solo el ícono, para cabeceras angostas del celular
+export default function CuentaCiudadano({ compacto = false }) {
   const sesion = useSesion();
   const [abierto, setAbierto] = useState(false);
 
   if (!supabase || sesion === undefined) return null;
 
+  const texto = sesion ? "Mis reportes" : "Iniciar sesión";
   return (
     <>
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 cursor-pointer"
+        aria-label={texto}
+        title={texto}
+        className={
+          compacto
+            ? "w-8 h-8 rounded-xl bg-white text-slate-800 flex items-center justify-center cursor-pointer"
+            : "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 cursor-pointer"
+        }
       >
-        {sesion ? "Mis reportes" : "Iniciar sesión"}
+        {compacto ? <UserRound className="w-4 h-4" /> : texto}
       </button>
 
       {abierto && (
