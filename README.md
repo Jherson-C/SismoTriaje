@@ -20,7 +20,7 @@
 
 - **El problema real:** _(completar)_ Tras un sismo en el Perú, miles de viviendas reportan daños a la vez y hay pocos
   ingenieros para inspeccionarlas: no se sabe cuáles revisar primero ni si la familia puede volver a entrar.
-  Antes del sismo, la mayoría no sabe si su casa —muchas veces autoconstruida— es vulnerable.
+  Antes del sismo, la mayoría no sabe si su casa —7 de cada 10 viviendas urbanas son autoconstruidas (GRADE, 2024)— es vulnerable.
 - **Para quién es:** el ciudadano o propietario (desde el celular; la cuenta es opcional y le guarda sus análisis
   y la revisión del ingeniero) y el ingeniero de la municipalidad,
   Defensa Civil o el Colegio de Ingenieros (panel con cuenta).
@@ -93,6 +93,8 @@
 | FastAPI, Uvicorn, python-multipart, httpx, python-dotenv, Pillow, supabase-py, pytest | Librerías abiertas de PyPI (MIT, BSD, HPND, Apache-2.0 según cada una) | Sí |
 | React, Vite, Tailwind CSS, vite-plugin-pwa, @supabase/supabase-js, Leaflet, lucide-react | Librerías abiertas de npm (MIT, BSD-2-Clause, ISC según cada una) | Sí |
 | Mapas de OpenStreetMap | © colaboradores de OpenStreetMap (ODbL) | Sí |
+| Catálogo de sismos del USGS (API FDSN), usado en la landing | Datos públicos del Servicio Geológico de EE. UU. (dominio público) | Sí |
+| Cifras de la landing | GRADE para ADI Perú (2024), INDECI vía Andina y Norma E.030; cada cifra enlaza su fuente | Sí |
 | Ensayo del equipo (demo de práctica) | Propio. Sirvió para practicar el stack; el código de este repo se escribió el 5 de diciembre | Sí |
 | Script de grabación del video (Playwright + ffmpeg) | Propio, fuera de este repo; no forma parte de la solución | Sí |
 
