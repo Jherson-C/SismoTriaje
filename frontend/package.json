@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview --host",
     "build:landing": "vite build --mode landing --outDir dist-landing --emptyOutDir",
-    "build:apk": "vite build --mode apk --outDir dist-apk --emptyOutDir && cap sync android"
+    "build:apk": "vite build --mode apk --outDir dist-apk --emptyOutDir && node -e \"require('fs').rmSync('dist-apk/sismotriaje.apk',{force:true})\" && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

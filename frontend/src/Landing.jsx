@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import LogoSismo from './LogoSismo.jsx'
 import {
   Activity, AlertTriangle, ArrowRight, Download, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
   Monitor, PlayCircle, Siren, Smartphone, UserCheck,
@@ -39,17 +40,6 @@ export default function Landing() {
         SismoTriaje · ConstruThon 2026 · Equipo CT-097 · Triaje preliminar: no reemplaza la inspección de un ingeniero.
       </footer>
     </div>
-  )
-}
-
-export function LogoSismo({ className = 'h-8 w-8' }) {
-  return (
-    <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
-      <rect width="512" height="512" rx="112" fill="#0f172a" />
-      <path d="M116 250 L256 128 L396 250 V392 H116 Z" fill="none" stroke="#fff" strokeWidth="30" strokeLinejoin="round" />
-      <path d="M86 318 H186 L216 262 L250 368 L284 230 L316 318 H426" fill="none" stroke="#f59e0b" strokeWidth="28"
-        strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   )
 }
 
