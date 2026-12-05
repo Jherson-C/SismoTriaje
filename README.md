@@ -79,6 +79,48 @@
 - **Quién decide al final:** el ingeniero. En el panel confirma o corrige el nivel y deja una nota; el sistema mide el
   acuerdo IA–ingeniero. Al ciudadano se le indica que el resultado es preliminar y no reemplaza la inspección.
 
+### Proceso de uso de la IA, paso a paso
+
+```mermaid
+flowchart LR
+  A[Ciudadano: fotos + preguntas] --> B[Backend: valida y limpia fotos]
+  B --> C[Agente 1 · visión: describe]
+  C -->|no es edificación| X[Se rechaza sin guardar]
+  C --> D[Agente 2 · texto: clasifica y elige normas del catálogo]
+  D --> E[Reglas de seguridad + filtro de normas]
+  E --> F[Fórmula fija de prioridad 0–100]
+  F --> G[Resultado al ciudadano + caso guardado]
+  G --> H[Panel: el ingeniero confirma o corrige]
+  H --> I[Métrica de acuerdo IA–ingeniero]
+```
+
+1. **Entrada.** El ciudadano envía de 1 a 10 fotos y responde preguntas cortas (DESPUÉS: personas dentro, gas,
+   elementos inclinados, puertas trabadas; ANTES: pisos, antigüedad, quién construyó, ampliaciones).
+2. **Preparación (sin IA).** El backend ([backend/main.py](backend/main.py)) comprueba que cada archivo sea una imagen,
+   la endereza, la achica y la pasa a JPEG **sin metadatos** (se borra el GPS de la foto). La ubicación, si la comparte,
+   se redondea a ~100 m. Hay un límite de envíos por IP.
+3. **Agente 1 · describe (visión).** Recibe solo las fotos y devuelve en JSON: si es una edificación, el material,
+   los elementos y los hallazgos visibles (grietas, acero expuesto, falta de columnas o vigas, pandereta, etc.).
+   **No clasifica.** Si no es una edificación, el caso se rechaza y no se guarda.
+4. **Agente 2 · clasifica (texto).** Recibe la descripción del agente 1 y las respuestas del ciudadano, **no las fotos**.
+   Devuelve el nivel (leve/moderado/severo o vulnerabilidad baja/media/alta), el porqué, su confianza y los ids de norma
+   elegidos de un **catálogo fijo del RNE** (E.030, E.060, E.070, E.080, en [backend/normas.py](backend/normas.py)).
+   En ANTES también da recomendaciones con costo relativo.
+5. **Controles sobre la IA (sin IA).** Cada respuesta se valida con un esquema; si es inválida se reintenta y luego
+   responde el modelo de respaldo. Los ids de norma que no existen en el catálogo se descartan. Reglas que la IA no puede
+   saltarse: con un elemento inclinado nunca es "leve"; adobe de 2 o más pisos nunca es vulnerabilidad "baja".
+6. **Prioridad (sin IA).** Una fórmula fija suma puntos por nivel, personas dentro, gas, inclinación, adobe,
+   autoconstrucción, etc. ([backend/agentes.py](backend/agentes.py)) y guarda cada motivo para mostrarlo.
+7. **Resultado.** El ciudadano ve el semáforo, qué vio la IA, por qué, las normas citadas, qué hacer ahora y qué modelo
+   respondió. Se le indica que es un **resultado preliminar** que no reemplaza la inspección.
+8. **Decisión humana.** El caso llega en tiempo real al panel del ingeniero, ordenado por prioridad. El ingeniero ve las
+   fotos y todo lo anterior, **confirma o corrige el nivel** y deja una nota. Se guardan los dos niveles (IA e ingeniero).
+9. **Mejora continua.** `/metricas` publica el porcentaje de acuerdo entre la IA y el ingeniero, sin datos personales.
+
+**Respaldo y límites técnicos.** Groq acepta hasta 3 imágenes por llamada: con 4 o más fotos, o si Groq falla, se agota
+o tarda, responde Gemini. Las normas del catálogo son resúmenes orientativos: antes de un piloto real se reemplazan por
+el texto oficial con su artículo.
+
 ## 4. Viabilidad — criterio D (10 puntos)
 
 - **Costo de operación:** demo en planes gratuitos (Groq, Gemini, Supabase, Render, Vercel): **US$ 0**.
