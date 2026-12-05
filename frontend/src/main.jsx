@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import Ciudadano from './Ciudadano.jsx'
-import Panel from './Panel.jsx'
+import Panel from './PanelIngeniero.jsx'
 import Landing from './Landing.jsx'
 
 // Una sola app: "/" ciudadano (celular), "/panel" ingeniero (celular o PC), "/demo" landing para el jurado
