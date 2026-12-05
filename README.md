@@ -182,8 +182,8 @@ artículo y medir el acuerdo entre la IA y los ingenieros con casos reales.
 
 ## 7. Demo
 
-Grabamos un video de 85 segundos que recorre el caso DESPUÉS, el modo pánico y el panel del ingeniero:
-https://www.youtube.com/watch?v=WvM2_9XBR6U
+Grabamos un video de poco más de dos minutos que recorre el caso DESPUÉS, el modo pánico, la evaluación ANTES con su
+ficha constructiva y los planos, y el panel del ingeniero: https://youtu.be/9jeXSmXIQqg
 
 ## Seguridad
 
