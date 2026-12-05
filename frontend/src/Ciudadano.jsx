@@ -85,7 +85,7 @@ import {
   Play
 } from 'lucide-react';
 import { API_URL } from './comun.jsx';
-import { cabeceraSesion } from './supabase.js';
+import { cabeceraSesion, supabase } from './supabase.js';
 import LogoSismo from './LogoSismo.jsx';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import CuentaCiudadano from './CuentaCiudadano.jsx';
@@ -1998,6 +1998,37 @@ export default function App() {
     } catch {}
     return [];
   });
+
+  // Al abrir "Mis reportes", trae la revisión del ingeniero de los casos que siguen en cola.
+  // Sin sesión RLS no devuelve nada y la tarjeta se queda en "En la cola del ingeniero".
+  useEffect(() => {
+    if (activeTab !== 'reportes' || !supabase) return;
+    const ids = savedReports
+      .filter((r) => r.reviewStage === 2 && String(r.id).startsWith('CASO-'))
+      .map((r) => Number(String(r.id).slice(5)));
+    if (!ids.length) return;
+    supabase
+      .from('reportes')
+      .select('id,nivel_ingeniero,nota')
+      .in('id', ids)
+      .eq('estado', 'revisado')
+      .then(({ data }) => {
+        if (!data?.length) return;
+        const porId = Object.fromEntries(data.map((d) => [`CASO-${d.id}`, d]));
+        setSavedReports((prev) =>
+          prev.map((r) =>
+            porId[r.id]
+              ? {
+                  ...r,
+                  reviewStage: 4,
+                  status: 'REVISADO POR EL INGENIERO',
+                  revisionIngeniero: { nivel: porId[r.id].nivel_ingeniero, nota: porId[r.id].nota }
+                }
+              : r
+          )
+        );
+      });
+  }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     try {
@@ -4022,6 +4053,16 @@ Descargar reporte (.txt)
                             </span>
                             <ReviewTimeline stage={rep.reviewStage || 1} />
 
+                          </div>
+                        )}
+
+                        {rep.revisionIngeniero && (
+                          <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-xs text-emerald-900 space-y-1">
+                            <p className="font-extrabold">
+                              Revisado por el ingeniero
+                              {rep.revisionIngeniero.nivel ? ` · nivel ${rep.revisionIngeniero.nivel}` : ''}
+                            </p>
+                            {rep.revisionIngeniero.nota && <p className="leading-relaxed">{rep.revisionIngeniero.nota}</p>}
                           </div>
                         )}
 
