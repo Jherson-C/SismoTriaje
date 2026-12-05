@@ -2365,16 +2365,9 @@ export default function App() {
   // RENDERIZADO PRINCIPAL CON CHASIS MÓVIL NATIVO
   // =========================================================================
   return (
-    <div className="min-h-screen bg-slate-200 sm:py-6 sm:px-4 flex items-center justify-center font-sans text-slate-900 select-none sm:select-auto">
-      <div className="w-full sm:max-w-[430px] h-screen sm:h-[860px] bg-slate-50 sm:rounded-[44px] sm:border-[10px] sm:border-slate-900 shadow-2xl flex flex-col overflow-hidden relative">
-        {/* Dynamic Island decorativo en escritorio */}
-        <div className="hidden sm:flex items-center justify-center pt-2 pb-1 bg-slate-900 text-white shrink-0">
-          <div className="w-28 h-5 bg-black rounded-full flex items-center justify-between px-3 border border-slate-800">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-700" />
-          </div>
-        </div>
-
+    // En la PC se ve como página web (columna centrada), no como un celular dibujado
+    <div className="min-h-dvh bg-slate-200 flex justify-center font-sans text-slate-900 select-none sm:select-auto">
+      <div className="w-full sm:max-w-2xl h-dvh bg-slate-50 sm:shadow-xl flex flex-col overflow-hidden relative">
         {/* Barra de Estado Móvil Superior */}
         <div className="bg-slate-900 text-white px-5 py-1.5 flex items-center justify-between text-[11px] font-semibold shrink-0">
           <span className="tracking-tight">
