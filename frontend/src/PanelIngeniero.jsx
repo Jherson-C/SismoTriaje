@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { esIngeniero, supabase, useSesion } from "./supabase.js";
 import { useOfflineIngeniero } from "./offlineSync.js";
+import LogoSismo from "./LogoSismo.jsx";
 
 // ==========================================
 // CONFIGURACIÓN
@@ -88,12 +89,21 @@ function VistaLoginIngeniero() {
   };
 
   return (
-    <main className="min-h-dvh bg-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-xl shadow border border-slate-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-bold text-slate-900">Panel de Ingeniero</h1>
-          <a href="/" className="text-xs text-blue-600 hover:underline">
-            Volver a Ciudadano
+    <main className="relative min-h-dvh overflow-clip bg-stone-50 flex items-center justify-center p-4">
+      {/* Mismos brillos de fondo que la portada de la landing */}
+      <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-amber-200/40 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-40 h-[28rem] w-[28rem] rounded-full bg-blue-200/40 blur-3xl" />
+      <div className="relative w-full max-w-md rounded-3xl border border-stone-200 bg-white p-7 shadow-sm">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-3">
+            <LogoSismo className="h-11 w-11" />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-600">Panel de ingeniero</p>
+              <h1 className="text-2xl font-black tracking-tight text-slate-900">SismoTriaje</h1>
+            </div>
+          </div>
+          <a href="/" className="text-sm text-slate-600 hover:text-slate-900">
+            Ir a la app
           </a>
         </div>
 
@@ -124,7 +134,7 @@ function VistaLoginIngeniero() {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
                 />
               </div>
 
@@ -137,7 +147,7 @@ function VistaLoginIngeniero() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
                 />
               </div>
 
@@ -146,14 +156,14 @@ function VistaLoginIngeniero() {
               <button
                 type="submit"
                 disabled={cargando}
-                className="w-full rounded-lg bg-slate-900 text-white py-2 text-sm font-medium hover:bg-slate-800 disabled:bg-slate-400 cursor-pointer"
+                className="w-full rounded-full bg-slate-900 text-white py-3 text-sm font-semibold transition hover:bg-slate-700 disabled:bg-slate-400 cursor-pointer"
               >
                 {cargando ? "Entrando..." : "Iniciar sesión"}
               </button>
             </form>
 
             {DEMO_USUARIO && DEMO_CLAVE && (
-              <div className="mt-4 pt-4 border-t border-slate-200">
+              <div className="mt-4 pt-4 border-t border-stone-200">
                 <button
                   type="button"
                   disabled={cargando}
@@ -162,7 +172,7 @@ function VistaLoginIngeniero() {
                     setPassword(DEMO_CLAVE);
                     entrar(DEMO_USUARIO, DEMO_CLAVE);
                   }}
-                  className="w-full rounded-lg bg-blue-50 text-blue-700 border border-blue-200 py-2 text-sm font-semibold hover:bg-blue-100 cursor-pointer"
+                  className="w-full rounded-full border border-slate-300 bg-white py-3 text-sm font-semibold transition hover:border-slate-500 cursor-pointer"
                 >
                   Entrar con la cuenta de prueba
                 </button>
@@ -228,13 +238,13 @@ function useReportes(usuarioId) {
 // ==========================================
 function Selector({ opciones, valor, onCambiar }) {
   return (
-    <div className="inline-flex rounded-lg bg-slate-100 p-1">
+    <div className="inline-flex rounded-full bg-stone-100 p-1">
       {opciones.map(([id, texto]) => (
         <button
           key={id}
           type="button"
           onClick={() => onCambiar(id)}
-          className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+          className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
             valor === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
           }`}
         >
@@ -247,9 +257,9 @@ function Selector({ opciones, valor, onCambiar }) {
 
 function ListaColaPrioridad({ cola, casoActivo, onSeleccionar, filtros, cargando }) {
   return (
-    <section className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 flex flex-col min-h-0">
+    <section className="lg:col-span-5 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm flex flex-col min-h-0">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-semibold text-sm">Cola por prioridad ({cola.length})</h2>
+        <h2 className="font-bold">Cola por prioridad ({cola.length})</h2>
         <span className="text-xs text-slate-500">Mayor urgencia primero</span>
       </div>
 
@@ -271,7 +281,7 @@ function ListaColaPrioridad({ cola, casoActivo, onSeleccionar, filtros, cargando
           {cargando ? "Cargando casos..." : "No hay casos en esta vista."}
         </div>
       ) : (
-        <div className="space-y-2.5 overflow-y-auto lg:max-h-[calc(100dvh-14rem)]">
+        <div className="space-y-2.5 overflow-y-auto lg:max-h-[calc(100dvh-20rem)]">
           {cola.map((rep) => {
             const seleccionado = casoActivo?.id === rep.id;
             return (
@@ -279,10 +289,10 @@ function ListaColaPrioridad({ cola, casoActivo, onSeleccionar, filtros, cargando
                 key={rep.id}
                 type="button"
                 onClick={() => onSeleccionar(rep.id)}
-                className={`w-full text-left rounded-lg border p-3 cursor-pointer ${
+                className={`w-full text-left rounded-2xl border p-3.5 cursor-pointer transition ${
                   seleccionado
-                    ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900"
-                    : "border-slate-200 hover:bg-slate-50"
+                    ? "border-slate-900 bg-stone-50 ring-1 ring-slate-900"
+                    : "border-stone-200 hover:border-stone-400"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
@@ -347,14 +357,14 @@ function MapaIncidencias({ cola, casoActivo, onSeleccionar }) {
   }, [conUbicacion, casoActivo, onSeleccionar]);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4">
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="font-semibold text-sm">Mapa de incidencias</h2>
+    <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="font-bold">Mapa de incidencias</h2>
         <span className="text-xs text-slate-500">
           {conUbicacion.length} de {cola.length} con ubicación (aprox. 100 m)
         </span>
       </div>
-      <div ref={mapaRef} className="w-full h-56 rounded-lg border border-slate-200 z-0" />
+      <div ref={mapaRef} className="w-full h-60 rounded-2xl border border-stone-200 z-0" />
     </div>
   );
 }
@@ -362,7 +372,7 @@ function MapaIncidencias({ cola, casoActivo, onSeleccionar }) {
 function Seccion({ titulo, children }) {
   return (
     <div>
-      <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">{titulo}</h4>
+      <h4 className="text-xs font-semibold text-amber-600 uppercase tracking-wider mb-1.5">{titulo}</h4>
       {children}
     </div>
   );
@@ -406,13 +416,13 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+    <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-stone-200">
         <div>
           <span className="text-xs font-mono text-slate-500">
             #{caso.id} · {caso.modo === "antes" ? "ANTES del sismo" : "DESPUÉS del sismo"} · {hace(caso.creado_en)}
           </span>
-          <h3 className="font-bold text-base">{ESTRUCTURAS[caso.tipo_estructura] || caso.tipo_estructura}</h3>
+          <h3 className="text-xl font-bold">{ESTRUCTURAS[caso.tipo_estructura] || caso.tipo_estructura}</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Etiqueta clase={ESTILOS_NIVEL[caso.nivel]}>IA: {etiquetaNivel(caso.modo, caso.nivel)}</Etiqueta>
@@ -421,7 +431,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
       </div>
 
       {detalle.alerta && (
-        <p className="mt-3 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800 font-medium">
+        <p className="mt-4 rounded-2xl bg-red-50 ring-1 ring-red-200 p-3.5 text-sm text-red-800 font-medium">
           El ciudadano reportó olor a gas o cables caídos: se le indicó salir y llamar al 116.
         </p>
       )}
@@ -434,13 +444,13 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
                 <img
                   src={url}
                   alt={`Foto ${i + 1} del caso ${caso.id}`}
-                  className="w-full h-52 object-cover rounded-lg border border-slate-200"
+                  className="w-full h-52 object-cover rounded-2xl border border-stone-200"
                 />
               </a>
             ))}
           </div>
         ) : (
-          <div className="h-40 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-500">
+          <div className="h-40 rounded-2xl border border-dashed border-stone-300 flex items-center justify-center text-xs text-slate-500">
             {fotos === null ? "Cargando fotos..." : "No se pudieron cargar las fotos."}
           </div>
         )}
@@ -477,7 +487,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
           <Seccion titulo="Normas citadas">
             <div className="flex flex-wrap gap-1.5">
               {caso.normas.map((n) => (
-                <span key={n.id} className="text-xs rounded-md bg-slate-100 border border-slate-200 px-2 py-1">
+                <span key={n.id} className="text-xs rounded-full bg-stone-100 border border-stone-200 px-2.5 py-1">
                   <b>{n.norma}</b> · {n.tema}
                 </span>
               ))}
@@ -489,7 +499,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
           <Seccion titulo="Plan de acción sugerido">
             <ul className="space-y-2">
               {detalle.recomendaciones.map((r) => (
-                <li key={r.problema} className="rounded-lg bg-slate-50 border border-slate-200 p-2 text-sm">
+                <li key={r.problema} className="rounded-2xl bg-stone-50 border border-stone-200 p-3 text-sm">
                   <span className="font-semibold">{r.problema}</span> — {r.que_hacer}
                   <span className="ml-1 text-xs text-slate-500">(costo {r.costo})</span>
                 </li>
@@ -501,7 +511,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
         <Seccion titulo="Respuestas del ciudadano">
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm">
             {Object.entries(caso.respuestas || {}).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-2 border-b border-slate-100 py-0.5">
+              <div key={k} className="flex justify-between gap-2 border-b border-stone-100 py-1">
                 <dt className="text-slate-600">{PREGUNTAS[k] || legible(k)}</dt>
                 <dd className="font-medium">{legible(v)}</dd>
               </div>
@@ -513,7 +523,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
         </Seccion>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-200 space-y-3">
+      <div className="mt-5 rounded-2xl bg-stone-50 ring-1 ring-stone-200 p-4 space-y-3">
         <Seccion titulo="Tu dictamen (decide el ingeniero)">
           <div className="flex flex-wrap gap-2">
             {NIVELES[caso.modo].map((n) => (
@@ -521,8 +531,8 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
                 key={n}
                 type="button"
                 onClick={() => setNivel(n)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold capitalize cursor-pointer ${
-                  nivel === n ? ESTILOS_NIVEL[n] + " ring-1 ring-slate-900" : "border-slate-300 text-slate-700 hover:bg-slate-50"
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold capitalize cursor-pointer ${
+                  nivel === n ? ESTILOS_NIVEL[n] + " ring-1 ring-slate-900" : "border-stone-300 bg-white text-slate-700 hover:border-stone-500"
                 }`}
               >
                 {n}
@@ -543,7 +553,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
             value={nota}
             onChange={(e) => setNota(e.target.value)}
             placeholder="Ej.: se programa inspección presencial; reforzar muro del 2.º piso..."
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
           />
         </div>
 
@@ -561,12 +571,33 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
             type="button"
             disabled={guardando}
             onClick={validar}
-            className="rounded-lg bg-emerald-600 text-white px-4 py-2 text-xs font-semibold hover:bg-emerald-700 disabled:bg-slate-300 cursor-pointer"
+            className="rounded-full bg-slate-900 text-white px-6 py-2.5 text-sm font-semibold transition hover:bg-slate-700 disabled:bg-slate-300 cursor-pointer"
           >
             {guardando ? "Guardando..." : caso.estado === "revisado" ? "Actualizar revisión" : "Validar caso"}
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Cifras grandes como las de la landing: lo que el ingeniero debe atender de un vistazo
+function Resumen({ reportes }) {
+  const pendientes = reportes.filter((r) => r.estado === "pendiente");
+  const cifras = [
+    [pendientes.length, "casos pendientes"],
+    [pendientes.filter((r) => ["severo", "alta"].includes(r.nivel)).length, "pendientes en rojo (IA)"],
+    [pendientes.filter((r) => r.detalle?.alerta).length, "con alerta de gas o cables"],
+    [reportes.filter((r) => r.estado === "revisado").length, "revisados"],
+  ];
+  return (
+    <div className="mx-4 mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      {cifras.map(([valor, texto]) => (
+        <div key={texto} className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-4xl font-black">{valor}</p>
+          <p className="mt-1 text-sm text-slate-600">{texto}</p>
+        </div>
+      ))}
     </div>
   );
 }
@@ -593,7 +624,7 @@ export default function Panel() {
   const { enLinea, pendientes, sincronizando, encolarAccion } = useOfflineIngeniero(ingeniero ? supabase : null);
 
   if (sesion === undefined) {
-    return <main className="min-h-dvh bg-slate-100" />;
+    return <main className="min-h-dvh bg-stone-50" />;
   }
   if (!sesion) {
     return <VistaLoginIngeniero />;
@@ -601,20 +632,21 @@ export default function Panel() {
   if (!ingeniero) {
     // Una cuenta de ciudadano no entra al panel (RLS tampoco le dejaría ver casos ajenos)
     return (
-      <main className="min-h-dvh bg-slate-100 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-xl shadow border border-slate-200 p-6 space-y-3">
+      <main className="min-h-dvh bg-stone-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-7 shadow-sm space-y-3">
+          <LogoSismo className="h-11 w-11" />
           <h1 className="text-xl font-bold text-slate-900">Esta cuenta no es de ingeniero</h1>
           <p className="text-sm text-slate-600">
             {sesion.user.email} es una cuenta de ciudadano. Tus reportes están en la app, en "Mis reportes".
           </p>
           <div className="flex gap-2">
-            <a href="/" className="rounded-lg bg-slate-900 text-white px-4 py-2 text-sm font-medium">
+            <a href="/" className="rounded-full bg-slate-900 text-white px-5 py-2 text-sm font-semibold hover:bg-slate-700">
               Ir a la app
             </a>
             <button
               type="button"
               onClick={() => supabase.auth.signOut()}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50 cursor-pointer"
+              className="rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold hover:border-slate-500 cursor-pointer"
             >
               Cerrar sesión
             </button>
@@ -625,29 +657,31 @@ export default function Panel() {
   }
 
   return (
-    <main className="min-h-dvh bg-slate-100 text-slate-900 flex flex-col">
-      <header className="bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-bold">Panel de Ingeniero · SismoTriaje</h1>
-          <p className="text-xs text-slate-500">Sesión activa: {sesion.user.email}</p>
+    <main className="min-h-dvh bg-stone-50 text-slate-900 flex flex-col">
+      <header className="sticky top-3 z-50 mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-full
+        border border-white/60 bg-white/70 px-4 py-2 shadow-sm backdrop-blur-md">
+        <div className="flex items-center gap-2">
+          <LogoSismo className="h-8 w-8" />
+          <span className="font-bold">SismoTriaje</span>
+          <span className="hidden sm:inline text-sm text-slate-500">· Panel de ingeniero</span>
         </div>
-
         <div className="flex items-center gap-3">
-          <a href="/" className="text-xs text-slate-600 hover:underline">
-            Vista Ciudadano
-          </a>
+          <span className="hidden md:inline text-sm text-slate-500">{sesion.user.email}</span>
+          <a href="/" className="text-sm text-slate-600 hover:text-slate-900">Ir a la app</a>
           <button
             type="button"
             onClick={() => supabase.auth.signOut()}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 cursor-pointer"
+            className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 cursor-pointer"
           >
             Cerrar sesión
           </button>
         </div>
       </header>
 
+      <Resumen reportes={reportes} />
+
       {(!enLinea || pendientes.length > 0) && (
-        <p className="mx-4 mt-4 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+        <p className="mx-4 mt-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-3.5 text-sm text-amber-900">
           {!enLinea ? "Sin conexión: tus validaciones se guardan en este equipo. " : ""}
           {pendientes.length > 0 &&
             (sincronizando
@@ -656,7 +690,7 @@ export default function Panel() {
         </p>
       )}
 
-      {error && <p className="mx-4 mt-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">{error}</p>}
+      {error && <p className="mx-4 mt-4 rounded-2xl bg-red-50 ring-1 ring-red-200 p-3.5 text-sm text-red-800">{error}</p>}
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
         <ListaColaPrioridad
@@ -672,7 +706,7 @@ export default function Panel() {
           {casoActivo ? (
             <DetalleCaso key={casoActivo.id} caso={casoActivo} onGuardado={reemplazar} encolarAccion={encolarAccion} />
           ) : (
-            <div className="bg-white rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+            <div className="rounded-3xl border border-stone-200 bg-white p-5 text-sm text-slate-500 shadow-sm">
               Selecciona un caso de la cola.
             </div>
           )}
