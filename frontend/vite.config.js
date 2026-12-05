@@ -9,7 +9,7 @@ const pruebasDesdeLaPc = {
   proxy: { '/api': { target: 'http://localhost:8000', rewrite: (ruta) => ruta.replace(/^\/api/, '') } },
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Para probar en celulares usar `npm run build` + `npm run preview`: `npm run dev` recarga la página
   // cuando se abre la cámara y se pierde la foto
   server: pruebasDesdeLaPc,
@@ -18,6 +18,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      // La landing (Netlify) no es app: su service worker se borra solo para que nadie vea una versión vieja
+      selfDestroying: mode === 'landing',
       // 'prompt': no recargar la app a mitad de un reporte ('autoUpdate' perdería la foto)
       registerType: 'prompt',
       manifest: {
@@ -37,4 +39,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))
