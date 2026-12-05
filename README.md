@@ -1,11 +1,10 @@
 <p align="center"><img src="https://raw.githubusercontent.com/AECODE-ConstruThon/correo-assets/main/encabezado-construthon.jpg" alt="ConstruThon: un edificio dibujado con letras y símbolos de código" width="100%"></p>
 
-# Nombre de tu proyecto
+# SismoTriaje
 
-> **ConstruThon 2026** · Equipo **CT-___** · _Nombre del equipo_
-> Escribe aquí en una sola frase qué hace tu solución y para quién.
-
-Este README es parte de la evaluación: el jurado y el agente revisor lo leen primero. Reemplaza cada texto en _cursiva_ por el tuyo y borra las indicaciones. Si una sección no aplica, escribe «No aplica» y explica por qué.
+> **ConstruThon 2026** · Equipo **CT-097** · _SismoTriaje_
+> El ciudadano fotografía su casa **antes** de un sismo (¿qué tan vulnerable es?) o **después** (¿es seguro entrar?);
+> dos agentes de IA analizan las fotos y citan la norma técnica peruana, y un ingeniero valida los casos en un panel ordenado por prioridad.
 
 ## Antes de entregar
 
@@ -19,52 +18,98 @@ Este README es parte de la evaluación: el jurado y el agente revisor lo leen pr
 
 ## 1. Problema e impacto — criterio A (25 puntos)
 
-- **El problema real:** _¿Qué situación del sector AEC o de la educación tech digital resuelves? Que esté bien delimitada: dónde ocurre, a quién afecta._
-- **Para quién es:** _¿Quién usa la solución?_
-- **Qué cambia con ella:** _¿Qué hacía esa persona antes y qué hace ahora?_
+- **El problema real:** _(completar)_ Tras un sismo en el Perú, miles de viviendas reportan daños a la vez y hay pocos
+  ingenieros para inspeccionarlas: no se sabe cuáles revisar primero ni si la familia puede volver a entrar.
+  Antes del sismo, la mayoría no sabe si su casa —muchas veces autoconstruida— es vulnerable.
+- **Para quién es:** el ciudadano o propietario (desde el celular, sin cuenta) y el ingeniero de la municipalidad,
+  Defensa Civil o el Colegio de Ingenieros (panel con cuenta).
+- **Qué cambia con ella:** _(completar)_
 
 ## 2. Cómo probar la solución — criterio B (25 puntos)
 
-- **Enlace o canal de prueba:** _URL, bot o formulario._
-- **Acceso:** _Si pide usuario o clave de prueba, ponlos aquí (solo datos de prueba, nunca reales)._
-- **Caso de uso principal, paso a paso:**
+- **Enlace o canal de prueba:** _(completar al desplegar)_ App ciudadano `https://TU-APP.vercel.app` ·
+  Panel del ingeniero `https://TU-APP.vercel.app/panel` · API `https://sismotriaje-api.onrender.com/docs`
+- **Acceso:** el ciudadano no necesita cuenta. Panel: usuario `_(completar)_` · contraseña `_(completar)_` (cuenta de prueba).
+- **Caso de uso principal, paso a paso:** _(completar)_
   1. _Paso 1_
   2. _Paso 2_
   3. _Resultado que debe ver quien prueba_
-- **Qué hace la solución con la información:** _Avisa, recomienda, automatiza o guía una decisión. Mostrar datos en un tablero no basta._
-- **Ejecución local (opcional):** _Comandos para correrla, versión de las herramientas y qué variables de `.env.example` hay que completar._
+- **Qué hace la solución con la información:** clasifica el caso con un semáforo, calcula una prioridad 0–100 con
+  motivos explicados, dice qué hacer ahora (DESPUÉS) o qué reforzar con un plan de acción y su costo relativo (ANTES),
+  y ordena la cola del ingeniero para que inspeccione primero los casos más graves.
+- **Ejecución local (opcional):** Python 3.13 y Node 22+.
+  Backend, desde `backend/` (completar `backend/.env` a partir de `backend/.env.example`):
+  ```powershell
+  python -m venv .venv
+  .venv\Scripts\pip install -r requirements.txt
+  .venv\Scripts\python -m pytest -q
+  .venv\Scripts\python -m uvicorn main:app --reload
+  ```
+  Frontend, desde `frontend/` (completar `frontend/.env` a partir de `frontend/.env.example`):
+  ```powershell
+  npm install
+  npm run dev
+  ```
+  Abrir http://localhost:5173 (ciudadano) y http://localhost:5173/panel (ingeniero). Para probar en el celular usar
+  `npm run build` y `npm run preview` (con `npm run dev` la página se recarga al abrir la cámara).
+  Contrato de la API: [docs/api.md](docs/api.md) · Esquema de base de datos: [docs/supabase.sql](docs/supabase.sql).
 
 ## 3. Uso de IA — criterio C (15 puntos)
 
 | Herramienta o modelo | Para qué se usa | Dónde corre |
 |---|---|---|
-| _Ej.: Claude, ChatGPT, Gemini u otra_ | _Ej.: clasificar reportes de obra_ | _Parte de la solución / apoyo para construirla_ |
+| Groq · `qwen/qwen3.8-27b` | Agente 1 (visión): describe lo que se ve en las fotos. Agente 2 (texto): clasifica, justifica y elige normas del catálogo | Parte de la solución (backend) |
+| Google Gemini · `gemini-3.5-flash-lite` | Respaldo automático de ambos agentes si Groq falla, se agota o tarda | Parte de la solución (backend) |
+| Claude Code (Anthropic) | Asistente de programación del equipo | Apoyo para construirla |
 
-- **Flujos de automatización o agentes:** _Cuáles y qué hace cada uno. Se valoran dentro de este criterio (art. 7.1)._
-- **Cómo se verifica el resultado:** _De dónde sale cada resultado y cómo lo comprueba la persona (art. 2.3)._
-- **Quién decide al final:** _La solución fortalece el criterio profesional y no lo sustituye. Explica cómo queda la decisión en la persona._
+- **Flujos de automatización o agentes:** dos agentes en cadena. El agente 1 recibe las fotos y solo describe
+  (material, elementos, daños o vulnerabilidades visibles), sin clasificar. El agente 2 recibe esa descripción y las
+  respuestas del ciudadano, y devuelve el nivel, la justificación, los ids de norma y, en el modo ANTES, recomendaciones.
+  Cada respuesta se valida contra un esquema; si es inválida se reintenta y luego entra el respaldo.
+- **Cómo se verifica el resultado:** se muestra qué vio la IA y por qué eligió el nivel; la norma sale de un
+  **catálogo fijo** ([backend/normas.py](backend/normas.py)) y los ids inventados se descartan; la **prioridad no la decide
+  la IA** sino una fórmula fija que muestra cada motivo; hay reglas de seguridad que la IA no puede saltarse
+  (con inclinación reportada nunca es "leve"; adobe de 2 o más pisos nunca es vulnerabilidad "baja").
+- **Quién decide al final:** el ingeniero. En el panel confirma o corrige el nivel y deja una nota; el sistema mide el
+  acuerdo IA–ingeniero. Al ciudadano se le indica que el resultado es preliminar y no reemplaza la inspección.
 
 ## 4. Viabilidad — criterio D (10 puntos)
 
-- **Costo de operación:** _Estimado mensual, por uso o por usuario._
-- **Límites:** _Qué no hace todavía o dónde puede fallar._
-- **Datos necesarios:** _Qué datos requiere para funcionar de verdad y de dónde saldrían._
-- **Qué falta para un piloto:** _Los 3 pasos siguientes._
+- **Costo de operación:** demo en planes gratuitos (Groq, Gemini, Supabase, Render, Vercel): **US$ 0**.
+  _(completar estimado a escala: el costo dominante son las 2 llamadas de IA por caso)_
+- **Límites:** triaje preliminar, no dictamen: una foto no muestra el acero interno ni el suelo. Los resúmenes de
+  normas son paráfrasis orientativas. Groq gratis atiende pocos casos por minuto (el resto lo atiende Gemini).
+  El límite de 10 reportes cada 10 minutos por IP es en memoria de un solo servidor.
+- **Datos necesarios:** fotos y respuestas del ciudadano (sin datos personales; ubicación opcional redondeada a ~100 m
+  y fotos sin metadatos). Para un piloto: casos validados por ingenieros para medir la precisión.
+- **Qué falta para un piloto:** _(completar)_ 1. Una municipalidad y sus ingenieros. 2. Normas con texto oficial y artículo.
+  3. Medir el acuerdo IA–ingeniero con casos reales.
 
 ## 5. Componentes reutilizados y licencias
 
-La solución se construye durante el hackathon (6.6). Se pueden reutilizar librerías abiertas y componentes propios previos, **declarados aquí**. El equipo responde por las licencias de lo que use (7.4).
-
 | Componente | Origen y licencia | ¿Existía antes del 5 de diciembre? |
 |---|---|---|
-| _Ej.: librería X_ | _Enlace y licencia_ | _Sí / No_ |
+| FastAPI, Uvicorn, python-multipart, httpx, python-dotenv, Pillow, supabase-py, pytest | Librerías abiertas de PyPI (MIT, BSD, HPND, Apache-2.0 según cada una) | Sí |
+| React, Vite, Tailwind CSS, vite-plugin-pwa, @supabase/supabase-js, Leaflet, lucide-react | Librerías abiertas de npm (MIT, BSD-2-Clause, ISC según cada una) | Sí |
+| Mapas de OpenStreetMap | © colaboradores de OpenStreetMap (ODbL) | Sí |
+| Ensayo del equipo (demo de práctica) | Propio. Sirvió para practicar el stack; el código de este repo se escribió el 5 de diciembre | Sí |
+| Script de grabación del video (Playwright + ffmpeg) | Propio, fuera de este repo; no forma parte de la solución | Sí |
 
 ## 6. Equipo
 
 | Nombre | Rol |
 |---|---|
-| _Nombre y apellido_ | _Qué hizo_ |
+| Jherson _(completar apellido)_ | Backend, agentes de IA e infraestructura (Supabase, Render) |
+| Nicole _(completar apellido)_ | App del ciudadano |
+| José _(completar apellido)_ | Panel del ingeniero, despliegue en Vercel y entrega |
 
 ## 7. Demo (opcional)
 
-_Enlace a un video de hasta 3 minutos._
+_(completar: enlace al video de hasta 3 minutos)_
+
+## Seguridad
+
+- Claves solo en variables de entorno (`backend/.env.example`, `frontend/.env.example`); `.env` está en `.gitignore`.
+- La clave secreta de Supabase vive solo en el backend; el frontend usa la clave publicable y RLS:
+  sin sesión no se lee nada, el ingeniero solo cambia `estado`, `nota` y `nivel_ingeniero`, y nadie borra.
+- Fotos en un bucket privado (el panel usa enlaces firmados) y sin metadatos EXIF.
