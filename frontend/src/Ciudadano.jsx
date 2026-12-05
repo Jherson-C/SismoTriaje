@@ -1168,6 +1168,53 @@ function TactileToggleRow({ label, value, onChange }) {
   );
 }
 
+const MAX_FOTOS = 10; // igual que el backend (MAX_FOTOS en backend/main.py)
+
+function FotosExtra({ fotos, setFotos, base, notify }) {
+  const libres = MAX_FOTOS - base - fotos.length;
+  const agregar = (e) => {
+    const archivos = [...(e.target.files || [])].slice(0, Math.max(0, libres));
+    if (e.target.files?.length > archivos.length) notify(`Máximo ${MAX_FOTOS} fotos por caso`);
+    archivos.forEach((f) => {
+      const lector = new FileReader();
+      lector.onload = () => setFotos((prev) => [...prev, lector.result].slice(0, MAX_FOTOS - base));
+      lector.readAsDataURL(f);
+    });
+    e.target.value = '';
+  };
+  return (
+    <div className="pt-2 border-t border-slate-100 space-y-2">
+      <span className="block text-[11px] font-bold text-slate-500">
+        Fotos adicionales (opcional) · {base + fotos.length}/{MAX_FOTOS} en total
+      </span>
+      {fotos.length > 0 && (
+        <div className="grid grid-cols-4 gap-1.5">
+          {fotos.map((f, i) => (
+            <div key={i} className="relative">
+              <img src={f} alt={`Foto adicional ${i + 1}`} className="w-full h-16 object-cover rounded-lg border border-slate-200" />
+              <button
+                type="button"
+                onClick={() => setFotos((prev) => prev.filter((_, j) => j !== i))}
+                aria-label={`Quitar foto adicional ${i + 1}`}
+                className="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-slate-900/80 text-white flex items-center justify-center"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {libres > 0 && (
+        <label className="min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 text-xs font-extrabold rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-dashed border-slate-300">
+          <Camera className="w-4 h-4" />
+          Agregar más fotos
+          <input type="file" accept="image/*" multiple onChange={agregar} className="hidden" />
+        </label>
+      )}
+    </div>
+  );
+}
+
 function GuidedSlotCard({ stepNum, title, hint, image, annotationKey, onFile, onDemo }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
@@ -1856,6 +1903,7 @@ export default function App() {
   const [postPresetType, setPostPresetType] = useState(null);
   const [customAiBoxes, setCustomAiBoxes] = useState(null);
   const [resultadoDespues, setResultadoDespues] = useState(null);
+  const [fotosExtra, setFotosExtra] = useState([]);
   const [errorAnalisis, setErrorAnalisis] = useState(null);
   const [postAnswers, setPostAnswers] = useState({
     peopleInside: false,
@@ -1994,6 +2042,7 @@ export default function App() {
     setCustomAiBoxes(null);
     setResultadoDespues(null);
     setErrorAnalisis(null);
+    setFotosExtra([]);
     setPostAnswers({
       peopleInside: false,
       gasLeak: false,
@@ -2077,15 +2126,17 @@ export default function App() {
       return;
     }
     const esDespues = flowMode === 'despues';
-    const fotos = esDespues
-      ? [postImage].filter(Boolean)
-      : [preImages.facade, preImages.wall, preImages.roof].filter(Boolean);
+    const fotos = [
+      ...(esDespues ? [postImage] : [preImages.facade, preImages.wall, preImages.roof]),
+      ...fotosExtra
+    ].filter(Boolean);
     if (!fotos.length) {
       setErrorAnalisis(esDespues ? 'Toma o elige una foto del daño primero.' : 'Agrega al menos una foto de tu casa.');
       return;
     }
     setErrorAnalisis(null);
     setStep(3);
+    const inicio = Date.now();
     const sn = (v) => (v ? 'si' : 'no');
     try {
       const r = await analizarEnServidor({
@@ -2126,6 +2177,8 @@ export default function App() {
         isUnreadResponse: false,
         engineerReview: null,
         analisis: r,
+        fotosEnviadas: fotos.length,
+        segundos: Math.round((Date.now() - inicio) / 1000),
         // 1 = solo en este celular; 2 = en la cola del ingeniero (panel)
         reviewStage: r.guardado ? 2 : 1,
         status: r.guardado
@@ -2614,6 +2667,10 @@ export default function App() {
                           </label>
                         )}
 
+                        {postImage && (
+                          <FotosExtra fotos={fotosExtra} setFotos={setFotosExtra} base={1} notify={notify} />
+                        )}
+
                         <div className="pt-2 border-t border-slate-100 space-y-2">
                           <span className="block text-[11px] font-bold text-slate-500">
                             O elige una muestra técnica para probar:
@@ -2939,7 +2996,7 @@ export default function App() {
                                 <span>Reporte Gráfico · Patología Detectada</span>
                               </span>
                               <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                                IA: {result.proveedor}
+                                IA: {result.proveedor} · {lastGeneratedReport?.fotosEnviadas} fotos · {lastGeneratedReport?.segundos} s
                               </span>
                             </div>
                             <ExplainablePhotoViewer
@@ -3155,6 +3212,8 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                             }
                           />
                         </div>
+
+                        <FotosExtra fotos={fotosExtra} setFotos={setFotosExtra} base={3} notify={notify} />
                       </div>
 
                       <button
@@ -3361,7 +3420,10 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                             <div className="pt-1 border-t border-slate-100 space-y-2">
                               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                                 <ScanSearch className="w-3.5 h-3.5 text-slate-700" />
-                                <span>Fotos enviadas:</span>
+                                <span>
+                                  {currentReport?.fotosEnviadas} fotos analizadas por {currentReport?.analisis?.proveedor} en{' '}
+                                  {currentReport?.segundos} s · las 3 guiadas:
+                                </span>
                               </span>
                               <div className="grid grid-cols-3 gap-1.5">
                                 {[

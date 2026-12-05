@@ -37,6 +37,7 @@ class ChatProvider:
 
     nombre = "chat"
     url = ""
+    max_imagenes = None  # None = sin límite conocido
 
     def __init__(self, api_key: str, modelo: str, timeout: float = 20):
         self.api_key, self.modelo, self.timeout = api_key, modelo, timeout
@@ -73,6 +74,7 @@ class ChatProvider:
 class GroqProvider(ChatProvider):
     nombre = "groq"
     url = "https://api.groq.com/openai/v1/chat/completions"
+    max_imagenes = 3  # Groq responde 400 "Too many images" con más de 3 por llamada
 
 
 class GeminiProvider(ChatProvider):
@@ -91,6 +93,11 @@ class FallbackProvider:
     def pedir_json(self, prompt, esquema, imagenes=(), max_tokens=400, etiqueta=""):
         errores = []
         for p in self.proveedores:
+            tope = getattr(p, "max_imagenes", None)
+            if tope is not None and len(imagenes) > tope:
+                log.info("Se salta %s para %s: %d fotos (máx. %d)", p.nombre, etiqueta, len(imagenes), tope)
+                errores.append(f"{p.nombre}: más de {tope} fotos")
+                continue
             for intento in range(1, self.intentos + 1):
                 try:
                     resultado = p.pedir_json(prompt, esquema, imagenes, max_tokens)

@@ -82,7 +82,7 @@
 - **Costo de operación:** demo en planes gratuitos (Groq, Gemini, Supabase, Render, Vercel): **US$ 0**.
   _(completar estimado a escala: el costo dominante son las 2 llamadas de IA por caso)_
 - **Límites:** triaje preliminar, no dictamen: una foto no muestra el acero interno ni el suelo. Los resúmenes de
-  normas son paráfrasis orientativas. Groq gratis atiende pocos casos por minuto (el resto lo atiende Gemini).
+  normas son paráfrasis orientativas. Groq gratis atiende pocos casos por minuto y acepta hasta 3 fotos por llamada (con más fotos o sin cuota, responde Gemini). Cada caso admite hasta 10 fotos.
   El límite de 10 reportes cada 10 minutos por IP es en memoria de un solo servidor.
   Las zonas de suelo (factor S) y los puntos de reunión de la app son datos de ejemplo para algunos distritos de
   Lima: no son el mapa oficial de microzonificación ni la lista oficial de INDECI.

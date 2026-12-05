@@ -8,7 +8,7 @@ Funciona sin cuenta. El backend limita a 10 reportes cada 10 min por IP (respond
 | Campo | Valor |
 |---|---|
 | `modo` | `despues` o `antes` |
-| `fotos` | 1 o 2 archivos en `despues`; 1 a 4 en `antes` (repetir el campo `fotos` por cada foto). Máx. 5 MB c/u |
+| `fotos` | 1 a 10 archivos en cada modo (repetir el campo `fotos` por cada foto). Máx. 5 MB c/u |
 | `tipo_estructura` | `adobe`, `albanileria`, `concreto`, `otro`, `no_se` (por defecto) |
 | `respuestas` | JSON en texto, según el modo (abajo). Lo que falte vale `no_se` |
 | `lat`, `lng` | Opcionales. El backend los redondea a ~100 m |

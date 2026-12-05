@@ -32,7 +32,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname
 log = logging.getLogger("api")
 
 MAX_BYTES = 5 * 1024 * 1024  # por foto, igual al límite del bucket
-MAX_FOTOS = {"despues": 2, "antes": 4}
+MAX_FOTOS = {"despues": 10, "antes": 10}
 ESTRUCTURAS = {
     "adobe": "adobe o tapial",
     "albanileria": "albañilería (ladrillo)",
@@ -220,7 +220,8 @@ def analizar(
         raise HTTPException(422, "Respuestas no válidas para este modo") from e
     lat, lng = ubicacion_aproximada(lat, lng)
 
-    lado = 1568 if len(fotos) == 1 else 1024  # varias fotos más chicas para no pasar el límite de tokens
+    # más fotos = más chicas, para no pasar el límite de tokens ni de tamaño de la petición a la IA
+    lado = 1568 if len(fotos) == 1 else 1024 if len(fotos) <= 4 else 768
     imagenes = []
     for f in fotos:
         datos = f.file.read(MAX_BYTES + 1)

@@ -67,6 +67,25 @@ def test_respaldo_si_el_primero_da_429():
     assert nombre == "gemini" and resultado.es_edificacion and Agotado.llamadas == 1  # 429 no se reintenta
 
 
+def test_con_mas_fotos_que_su_tope_se_salta_al_respaldo():
+    class Groq:
+        nombre, max_imagenes, llamadas = "groq", 3, 0
+
+        def pedir_json(self, prompt, esquema, *a):
+            Groq.llamadas += 1
+            return esquema.model_validate(DESC_OK)
+
+    class Gemini:
+        nombre = "gemini"
+
+        def pedir_json(self, prompt, esquema, *a):
+            return esquema.model_validate(DESC_OK)
+
+    fb = FallbackProvider([Groq(), Gemini()])
+    assert fb.pedir_json("p", Descripcion, [b"x"] * 3)[1] == "groq"
+    assert fb.pedir_json("p", Descripcion, [b"x"] * 4)[1] == "gemini" and Groq.llamadas == 1  # no gasta la llamada
+
+
 # ---------- agentes ----------
 def test_despues_inclinacion_nunca_leve_y_norma_inventada_descartada():
     p = ProveedorFalso(DESC_OK, CLS_DESPUES)
@@ -145,7 +164,7 @@ def test_analizar_antes_acepta_4_fotos(cliente):
 
 @pytest.mark.parametrize("modo,n,resp,codigo", [
     ("otro", 1, "{}", 422),                          # modo inválido
-    ("despues", 3, "{}", 422),                       # demasiadas fotos
+    ("despues", 11, "{}", 422),                      # demasiadas fotos
     ("despues", 1, json.dumps({"pisos": "1"}), 422),  # pregunta de ANTES en DESPUÉS
     ("despues", 1, "no es json", 422),
 ])
