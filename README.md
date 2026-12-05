@@ -28,8 +28,9 @@
 
 ## 2. Cómo probar la solución — criterio B (25 puntos)
 
-- **Enlace o canal de prueba:** _(completar al desplegar)_ App ciudadano `https://TU-APP.vercel.app` ·
-  Panel del ingeniero `https://TU-APP.vercel.app/panel` · API `https://sismotriaje-api.onrender.com/docs`
+- **Enlace o canal de prueba:** App ciudadano https://sismotriaje-app.netlify.app (abrir en el celular) ·
+  Panel del ingeniero https://sismotriaje-app.netlify.app/panel · Presentación https://sismotriaje.netlify.app ·
+  API https://sismotriaje-api.onrender.com/docs (plan gratis: la primera llamada puede tardar ~1 min si estaba dormida)
 - **Acceso:** el ciudadano no necesita cuenta (puede crear una con su correo para ver "Mis reportes"). Panel: usuario `_(completar)_` · contraseña `_(completar)_` (cuenta de prueba).
 - **Caso de uso principal, paso a paso:** _(completar)_
   1. _Paso 1_
