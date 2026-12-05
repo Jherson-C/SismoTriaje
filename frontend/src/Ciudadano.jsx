@@ -498,10 +498,11 @@ function aJpeg(dataUrl, ladoMax = 1600) {
   });
 }
 
-async function analizarEnServidor({ modo, fotos, respuestas, tipoEstructura, coords }) {
+async function analizarEnServidor({ modo, fotos, planos = [], respuestas, tipoEstructura, coords }) {
   const datos = new FormData();
   datos.append('modo', modo);
   for (const [i, foto] of fotos.entries()) datos.append('fotos', await aJpeg(foto), `foto-${i}.jpg`);
+  for (const [i, plano] of planos.entries()) datos.append('planos', await aJpeg(plano, 2400), `plano-${i}.jpg`);
   datos.append('tipo_estructura', tipoEstructura);
   datos.append('respuestas', JSON.stringify(respuestas));
   if (coords) {
@@ -1287,14 +1288,15 @@ function TactileToggleRow({ label, value, onChange }) {
 
 const MAX_FOTOS = 10; // igual que el backend (MAX_FOTOS en backend/main.py)
 
-function FotosExtra({ fotos, setFotos, base, notify }) {
-  const libres = MAX_FOTOS - base - fotos.length;
+// También sirve para los planos (max=3, otros textos)
+function FotosExtra({ fotos, setFotos, base, notify, max = MAX_FOTOS, titulo = 'Fotos adicionales (opcional)', boton = 'Agregar más fotos', nota }) {
+  const libres = max - base - fotos.length;
   const agregar = (e) => {
     const archivos = [...(e.target.files || [])].slice(0, Math.max(0, libres));
-    if (e.target.files?.length > archivos.length) notify(`Máximo ${MAX_FOTOS} fotos por caso`);
+    if (e.target.files?.length > archivos.length) notify(`Máximo ${max} imágenes`);
     archivos.forEach((f) => {
       const lector = new FileReader();
-      lector.onload = () => setFotos((prev) => [...prev, lector.result].slice(0, MAX_FOTOS - base));
+      lector.onload = () => setFotos((prev) => [...prev, lector.result].slice(0, max - base));
       lector.readAsDataURL(f);
     });
     e.target.value = '';
@@ -1302,17 +1304,18 @@ function FotosExtra({ fotos, setFotos, base, notify }) {
   return (
     <div className="pt-2 border-t border-slate-100 space-y-2">
       <span className="block text-[11px] font-bold text-slate-500">
-        Fotos adicionales (opcional) · {base + fotos.length}/{MAX_FOTOS} en total
+        {titulo} · {base + fotos.length}/{max} en total
       </span>
+      {nota && <p className="text-[11px] text-slate-500 leading-snug">{nota}</p>}
       {fotos.length > 0 && (
         <div className="grid grid-cols-4 gap-1.5">
           {fotos.map((f, i) => (
             <div key={i} className="relative">
-              <img src={f} alt={`Foto adicional ${i + 1}`} className="w-full h-16 object-cover rounded-lg border border-slate-200" />
+              <img src={f} alt={`${titulo} ${i + 1}`} className="w-full h-16 object-cover rounded-lg border border-slate-200" />
               <button
                 type="button"
                 onClick={() => setFotos((prev) => prev.filter((_, j) => j !== i))}
-                aria-label={`Quitar foto adicional ${i + 1}`}
+                aria-label={`Quitar imagen ${i + 1}`}
                 className="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-slate-900/80 text-white flex items-center justify-center"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1324,7 +1327,7 @@ function FotosExtra({ fotos, setFotos, base, notify }) {
       {libres > 0 && (
         <label className="min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 text-xs font-extrabold rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-dashed border-slate-300">
           <Camera className="w-4 h-4" />
-          Agregar más fotos
+          {boton}
           <input type="file" accept="image/*" multiple onChange={agregar} className="hidden" />
         </label>
       )}
@@ -2011,6 +2014,7 @@ export default function App() {
   const [customAiBoxes, setCustomAiBoxes] = useState(null);
   const [resultadoDespues, setResultadoDespues] = useState(null);
   const [fotosExtra, setFotosExtra] = useState([]);
+  const [planos, setPlanos] = useState([]); // opcional (ANTES): solo los ve el ingeniero
   const [errorAnalisis, setErrorAnalisis] = useState(null);
   const [postAnswers, setPostAnswers] = useState({
     peopleInside: false,
@@ -2026,7 +2030,9 @@ export default function App() {
     selfBuilt: true,
     brickType: 'pandereta',
     floors: '3',
-    softSoil: false
+    softSoil: false,
+    antiguedad: 'no_se',
+    ampliaciones: 'no_se'
   });
 
   const [emergencyBag, setEmergencyBag] = useState({
@@ -2148,6 +2154,7 @@ export default function App() {
     setResultadoDespues(null);
     setErrorAnalisis(null);
     setFotosExtra([]);
+    setPlanos([]);
     setPostAnswers({
       peopleInside: false,
       gasLeak: false,
@@ -2157,7 +2164,7 @@ export default function App() {
       looseFallingDebris: false
     });
     setPreImages({ facade: null, wall: null, roof: null });
-    setPreAnswers({ selfBuilt: true, brickType: 'pandereta', floors: '3', softSoil: false });
+    setPreAnswers({ selfBuilt: true, brickType: 'pandereta', floors: '3', softSoil: false, antiguedad: 'no_se', ampliaciones: 'no_se' });
   };
 
   const handleImageFile = (e, target) => {
@@ -2259,9 +2266,12 @@ export default function App() {
           : {
               pisos: preAnswers.floors === '1' ? '1' : preAnswers.floors === '2' ? '2' : '3_o_mas',
               construyo: preAnswers.selfBuilt ? 'familia' : 'ingeniero',
-              antiguedad: 'no_se',
-              ampliaciones: 'no_se'
-            }
+              antiguedad: preAnswers.antiguedad,
+              ampliaciones: preAnswers.ampliaciones,
+              ladrillo: preAnswers.brickType,
+              suelo_blando: sn(preAnswers.softSoil)
+            },
+        planos: esDespues ? [] : planos
       });
       const ticketCode = r.id ? `CASO-${r.id}` : `LOCAL-${Date.now().toString().slice(-6)}`;
       const comun = {
@@ -3422,6 +3432,50 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                           label="¿El terreno es arenoso, relleno o está en ladera/cerro?"
                           value={preAnswers.softSoil}
                           onChange={(val) => setPreAnswers((prev) => ({ ...prev, softSoil: val }))}
+                        />
+
+                        {[
+                          {
+                            k: 'antiguedad',
+                            label: '¿Hace cuántos años se construyó?',
+                            opts: [['menos_10', '< 10'], ['10_a_30', '10 a 30'], ['mas_30', '> 30'], ['no_se', 'No sé']]
+                          },
+                          {
+                            k: 'ampliaciones',
+                            label: '¿Se agregaron pisos o ambientes sin ingeniero?',
+                            opts: [['si', 'Sí'], ['no', 'No'], ['no_se', 'No sé']]
+                          }
+                        ].map(({ k, label, opts }) => (
+                          <div key={k} className="space-y-1.5">
+                            <label className="text-xs font-bold text-slate-700">{label}</label>
+                            <div className={`grid gap-1.5 ${opts.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
+                              {opts.map(([v, txt]) => (
+                                <button
+                                  key={v}
+                                  type="button"
+                                  onClick={() => setPreAnswers((prev) => ({ ...prev, [k]: v }))}
+                                  className={`min-h-[46px] px-1 rounded-xl text-xs font-extrabold border-2 transition-all ${
+                                    preAnswers[k] === v
+                                      ? 'bg-slate-900 text-white border-slate-900'
+                                      : 'bg-slate-50 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {txt}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+
+                        <FotosExtra
+                          fotos={planos}
+                          setFotos={setPlanos}
+                          base={0}
+                          max={3}
+                          notify={notify}
+                          titulo="Planos de la casa (opcional)"
+                          boton="Subir planos"
+                          nota="Si tienes planos, sube una foto o captura de cada hoja. Solo los ve el ingeniero; la IA no los usa."
                         />
                       </div>
 

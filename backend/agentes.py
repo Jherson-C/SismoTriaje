@@ -34,6 +34,9 @@ class RespuestasAntes(BaseModel):
     antiguedad: Literal["menos_10", "10_a_30", "mas_30", "no_se"] = "no_se"      # ¿Hace cuántos años se construyó?
     construyo: Literal["ingeniero", "maestro_obra", "familia", "no_se"] = "no_se"  # ¿Quién la construyó?
     ampliaciones: SiNo = "no_se"  # ¿Se agregaron pisos o ampliaciones sin ingeniero?
+    ladrillo: Literal["kingkong", "pandereta", "adobe", "no_se"] = "no_se"  # Material de los muros del 1er piso
+    suelo_blando: SiNo = "no_se"  # ¿Terreno arenoso, de relleno o en ladera?
+    planos: SiNo = "no_se"        # ¿El ciudadano subió planos? (el ingeniero los ve; la IA no)
 
 
 RESPUESTAS = {"despues": RespuestasDespues, "antes": RespuestasAntes}
@@ -167,6 +170,8 @@ def calcular_prioridad(modo: str, nivel: str, r: BaseModel, tipo_estructura: str
         sumar(r.construyo in ("maestro_obra", "familia"), 10, "Construida sin ingeniero")
         sumar(r.ampliaciones == "si", 10, "Ampliaciones sin ingeniero")
         sumar(r.antiguedad == "mas_30", 5, "Más de 30 años")
+        sumar(r.ladrillo == "pandereta", 10, "Muros de ladrillo pandereta")  # E.070 no lo admite en muros portantes
+        sumar(r.suelo_blando == "si", 10, "Suelo blando, relleno o ladera")
         sumar(tipo_estructura == "adobe", 10, "Construcción de adobe")
     return min(puntos, 100), motivos
 

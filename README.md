@@ -52,8 +52,11 @@ eligió ese nivel, las normas citadas, la prioridad de 0 a 100 con sus motivos y
 al instante arriba de la cola del panel del ingeniero, donde se abre, se confirma o se corrige el nivel, se escribe una
 nota y se valida. Si el ciudadano usó una cuenta, ve esa revisión en "Mis reportes".
 
-El modo **ANTES** funciona igual, pero con tres fotos de la casa y preguntas sobre pisos, antigüedad y quién la
-construyó; el resultado es una vulnerabilidad baja, media o alta con un plan de acción y su costo relativo. La app
+El modo **ANTES** funciona igual, pero con tres fotos guiadas de la casa (más fotos extra si el ciudadano quiere) y una
+ficha para el ingeniero: pisos, antigüedad, quién la construyó, ampliaciones sin ingeniero, tipo de ladrillo y si el
+suelo es arenoso, de relleno o en ladera. Si la familia tiene planos, puede subir hasta tres imágenes de ellos; esas
+las ve solo el ingeniero, no la IA. El resultado es una vulnerabilidad baja, media o alta con un plan de acción y su
+costo relativo. La app
 también trae ayudas de emergencia que no usan IA: un modo pánico con silbato de 3 kHz, linterna y guía, un detector de
 vibración con el acelerómetro, mapa de puntos de reunión y un aviso "Estoy a salvo" por WhatsApp o SMS.
 

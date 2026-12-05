@@ -33,6 +33,7 @@ log = logging.getLogger("api")
 
 MAX_BYTES = 5 * 1024 * 1024  # por foto, igual al límite del bucket
 MAX_FOTOS = {"despues": 10, "antes": 10}
+MAX_PLANOS = 3
 ESTRUCTURAS = {
     "adobe": "adobe o tapial",
     "albanileria": "albañilería (ladrillo)",
@@ -89,17 +90,22 @@ def get_supabase():
     return create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
 
 
-def guardar_reporte(imagenes: list[bytes], fila: dict) -> int:
-    """Sube las fotos al bucket privado e inserta el reporte. Devuelve el id."""
+def guardar_reporte(imagenes: list[bytes], fila: dict, planos: list[bytes] = ()) -> int:
+    """Sube fotos y planos al bucket privado e inserta el reporte. Devuelve el id."""
     sb = get_supabase()
     bucket = os.getenv("SUPABASE_BUCKET", "fotos")
     base = f"{fila['modo']}/{uuid.uuid4().hex}"
-    rutas = []
-    for i, img in enumerate(imagenes):
-        ruta = f"{base}-{i}.jpg"
-        sb.storage.from_(bucket).upload(ruta, img, {"content-type": "image/jpeg"})
-        rutas.append(ruta)
-    return sb.table("reportes").insert({**fila, "fotos": rutas}).execute().data[0]["id"]
+
+    def subir(lista, prefijo):
+        rutas = []
+        for i, img in enumerate(lista):
+            ruta = f"{base}-{prefijo}{i}.jpg"
+            sb.storage.from_(bucket).upload(ruta, img, {"content-type": "image/jpeg"})
+            rutas.append(ruta)
+        return rutas
+
+    extra = {"planos": subir(planos, "plano-")} if planos else {}
+    return sb.table("reportes").insert({**fila, "fotos": subir(imagenes, ""), **extra}).execute().data[0]["id"]
 
 
 def get_guardar():
@@ -200,6 +206,7 @@ def metricas(leer=Depends(get_leer_resumen)):
 def analizar(
     modo: str = Form(...),
     fotos: list[UploadFile] = File(...),
+    planos: list[UploadFile] = File([]),
     tipo_estructura: str = Form("no_se"),
     respuestas: str = Form("{}", max_length=500),
     lat: float | None = Form(None),
@@ -229,6 +236,20 @@ def analizar(
             raise HTTPException(413, "Cada foto debe pesar menos de 5 MB")
         imagenes.append(normalizar_foto(datos, lado))
 
+    # Planos (opcional, solo ANTES): van al ingeniero en alta resolución; no se mandan a la IA
+    if planos and modo != "antes":
+        raise HTTPException(422, "Los planos solo se envían en el modo antes")
+    if len(planos) > MAX_PLANOS:
+        raise HTTPException(422, f"Envía hasta {MAX_PLANOS} imágenes de planos")
+    img_planos = []
+    for f in planos:
+        datos = f.file.read(MAX_BYTES + 1)
+        if len(datos) > MAX_BYTES:
+            raise HTTPException(413, "Cada plano debe pesar menos de 5 MB")
+        img_planos.append(normalizar_foto(datos, 2400))
+    if modo == "antes":
+        r_ciudadano.planos = "si" if img_planos else "no"
+
     try:
         r = triaje(proveedor, modo, imagenes, tipo_estructura, ESTRUCTURAS[tipo_estructura], r_ciudadano)
     except NoEsEdificacion as e:
@@ -248,7 +269,7 @@ def analizar(
         "usuario_id": usuario_id,  # None = reporte sin cuenta
     }
     try:
-        caso_id = guardar(imagenes, fila)
+        caso_id = guardar(imagenes, fila, img_planos)
     except Exception:  # el ciudadano igual recibe su resultado aunque falle el guardado
         log.exception("No se pudo guardar el reporte")
         caso_id = None

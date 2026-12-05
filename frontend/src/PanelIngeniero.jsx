@@ -48,6 +48,9 @@ const PREGUNTAS = {
   antiguedad: "Antigüedad (años)",
   construyo: "¿Quién construyó?",
   ampliaciones: "¿Ampliaciones sin ingeniero?",
+  ladrillo: "Ladrillo en muros del 1er piso",
+  suelo_blando: "¿Suelo arenoso, relleno o ladera?",
+  planos: "¿Subió planos?",
 };
 
 const ESTRUCTURAS = {
@@ -400,6 +403,15 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
       .then(({ data }) => setFotos((data || []).map((f) => f.signedUrl).filter(Boolean)));
   }, [caso.fotos]);
 
+  const [planos, setPlanos] = useState([]);
+  useEffect(() => {
+    if (!caso.planos?.length) return setPlanos([]);
+    supabase.storage
+      .from("fotos")
+      .createSignedUrls(caso.planos, 3600)
+      .then(({ data }) => setPlanos((data || []).map((f) => f.signedUrl).filter(Boolean)));
+  }, [caso.planos]);
+
   const validar = async () => {
     const cambios = { estado: "revisado", nivel_ingeniero: nivel, nota: nota.trim() || null };
     if (!navigator.onLine) {
@@ -459,6 +471,22 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
           <div className="h-40 rounded-2xl border border-dashed border-stone-300 flex items-center justify-center text-xs text-slate-500">
             {fotos === null ? "Cargando fotos..." : "No se pudieron cargar las fotos."}
           </div>
+        )}
+
+        {planos.length > 0 && (
+          <Seccion titulo="Planos que subió el ciudadano (la IA no los vio)">
+            <div className="grid grid-cols-3 gap-2">
+              {planos.map((url, i) => (
+                <a key={url} href={url} target="_blank" rel="noreferrer">
+                  <img
+                    src={url}
+                    alt={`Plano ${i + 1} del caso ${caso.id}`}
+                    className="w-full h-32 object-cover rounded-2xl border border-stone-200 bg-white"
+                  />
+                </a>
+              ))}
+            </div>
+          </Seccion>
         )}
 
         <Seccion titulo="Qué vio la IA">

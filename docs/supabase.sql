@@ -9,6 +9,7 @@ create table public.reportes (
   creado_en       timestamptz not null default now(),
   modo            text not null check (modo in ('antes', 'despues')),
   fotos           text[] not null check (cardinality(fotos) between 1 and 10),  -- rutas dentro del bucket "fotos"
+  planos          text[] not null default '{}' check (cardinality(planos) <= 3),  -- opcional (ANTES): solo para el ingeniero, la IA no los ve
   tipo_estructura text not null default 'no_se'
                   check (tipo_estructura in ('adobe', 'albanileria', 'concreto', 'otro', 'no_se')),
   respuestas      jsonb not null default '{}'::jsonb,  -- preguntas del ciudadano (distintas según el modo)

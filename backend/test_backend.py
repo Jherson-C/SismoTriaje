@@ -116,8 +116,8 @@ def test_prioridad_es_fija_y_explicable():
 def cliente():
     guardados = []
 
-    def guardar(imagenes, fila):
-        guardados.append((imagenes, fila))
+    def guardar(imagenes, fila, planos=()):
+        guardados.append((imagenes, fila, planos))
         return 7
 
     app.dependency_overrides[get_guardar] = lambda: guardar
@@ -147,7 +147,7 @@ def test_analizar_despues_guarda_todo(cliente):
     assert r.status_code == 200, r.text
     cuerpo = r.json()
     assert cuerpo["id"] == 7 and cuerpo["guardado"] and cuerpo["nivel"] == "leve"
-    imagenes, fila = cliente.guardados[0]
+    imagenes, fila, _ = cliente.guardados[0]
     assert len(imagenes) == 1 and imagenes[0][:2] == b"\xff\xd8"  # JPEG normalizado
     assert fila["modo"] == "despues" and fila["lat"] == -12.046 and fila["lng"] == -77.031
     assert fila["normas"] == [{"id": "E070-agrietamiento", "norma": "E.070 Albañilería",
@@ -160,6 +160,24 @@ def test_analizar_antes_acepta_4_fotos(cliente):
     r = enviar(cliente, modo="antes", n_fotos=4, respuestas=json.dumps({"pisos": "1", "construyo": "familia"}))
     assert r.status_code == 200, r.text
     assert len(cliente.guardados[0][0]) == 4 and r.json()["recomendaciones"]
+
+
+def test_planos_van_al_ingeniero_no_a_la_ia(cliente):
+    usar_ia(DESC_OK, CLS_ANTES)
+    resp = json.dumps({"ladrillo": "pandereta", "suelo_blando": "si"})
+    r = cliente.post("/analizar", data={"modo": "antes", "respuestas": resp}, files=[
+        ("fotos", ("f.jpg", jpeg(), "image/jpeg")),
+        ("planos", ("p.jpg", jpeg(), "image/jpeg")),
+    ])
+    assert r.status_code == 200, r.text
+    imagenes, fila, planos = cliente.guardados[0]
+    assert len(imagenes) == 1 and len(planos) == 1  # el plano no se mezcla con las fotos que ve la IA
+    assert fila["respuestas"]["planos"] == "si"
+    assert "Muros de ladrillo pandereta (+10)" in r.json()["motivos"]
+    # en DESPUÉS no se aceptan planos
+    r = cliente.post("/analizar", data={"modo": "despues"}, files=[
+        ("fotos", ("f.jpg", jpeg(), "image/jpeg")), ("planos", ("p.jpg", jpeg(), "image/jpeg"))])
+    assert r.status_code == 422
 
 
 @pytest.mark.parametrize("modo,n,resp,codigo", [
