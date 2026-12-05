@@ -87,6 +87,7 @@ import {
 import { API_URL } from './comun.jsx';
 import { cabeceraSesion } from './supabase.js';
 import LogoSismo from './LogoSismo.jsx';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import CuentaCiudadano from './CuentaCiudadano.jsx';
 
 /* ============================================================================
@@ -716,13 +717,17 @@ function useRescueWhistle(onNotify) {
   return { whistleActive, toggleWhistle, stopWhistle };
 }
 
-// Linterna real: enciende el flash de la cámara trasera (Android Chrome). iPhone no permite
-// encenderlo desde el navegador: ahí queda solo la pantalla en blanco y se avisa.
+// Linterna real: en el APK la enciende el plugin nativo (android/.../LinternaPlugin.java);
+// en Android Chrome, el flash de la cámara trasera. iPhone no permite encenderlo desde el
+// navegador: ahí queda solo la pantalla en blanco y se avisa.
+const LinternaNativa = registerPlugin('Linterna');
+
 function useLinterna(onNotify) {
   const [encendida, setEncendida] = useState(false);
   const streamRef = useRef(null);
 
   const apagar = () => {
+    if (Capacitor.isNativePlatform()) LinternaNativa.cambiar({ encendida: false }).catch(() => {});
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setEncendida(false);
@@ -734,6 +739,14 @@ function useLinterna(onNotify) {
       return;
     }
     setEncendida(true); // la pantalla en blanco ayuda igual mientras se pide la cámara
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await LinternaNativa.cambiar({ encendida: true });
+      } catch {
+        onNotify('Este celular no tiene flash: se usa la pantalla como luz');
+      }
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
       const pista = stream.getVideoTracks()[0];
@@ -758,6 +771,8 @@ function useLinterna(onNotify) {
  * 📁 CARPETA: src/hooks/useSeismicSensor.js
  * Propósito: Escucha el acelerómetro del celular (DeviceMotion API) para
  * detectar ondas sísmicas P/S (> 2.4 m/s²) y disparar notificaciones externas.
+ * Un sismo es vibración SOSTENIDA: un golpe o mover el celular en la mano no basta.
+ * shortcut: umbrales fijos probados a mano, sin calibrar con registros sísmicos reales.
  * ============================================================================ */
 
 function useSeismicSensor({ district, panicModeActive, onSeismicDetected, onNotify }) {
@@ -827,6 +842,9 @@ function useSeismicSensor({ district, panicModeActive, onSeismicDetected, onNoti
   useEffect(() => {
     if (!sensorActive) return;
 
+    const ventana = []; // [tiempo ms, magnitud] de los últimos 2 s
+    let ultimaAlerta = 0;
+
     const handleMotion = (event) => {
       const acc = event.acceleration || event.accelerationIncludingGravity;
       if (!acc) return;
@@ -847,8 +865,16 @@ function useSeismicSensor({ district, panicModeActive, onSeismicDetected, onNoti
         history: [...prev.history.slice(1), barHeight]
       }));
 
-      if (rawMag > 2.4 && !panicModeActive) {
-        onSeismicDetected(`Aceleración ${rawMag.toFixed(1)} m/s²`);
+      // Alerta solo si en 2 s seguidos el 70 % de las lecturas vibra (> 1.2 m/s²) y el pico pasa 2.4 m/s²
+      const ahora = performance.now();
+      ventana.push([ahora, rawMag]);
+      while (ventana.length && ahora - ventana[0][0] > 2000) ventana.shift();
+      const cubre2s = ahora - ventana[0][0] > 1800;
+      const vibrando = ventana.filter(([, m]) => m > 1.2).length / ventana.length;
+      const pico = Math.max(...ventana.map(([, m]) => m));
+      if (cubre2s && vibrando >= 0.7 && pico > 2.4 && ahora - ultimaAlerta > 30000 && !panicModeActive) {
+        ultimaAlerta = ahora;
+        onSeismicDetected(`Vibración sostenida · pico ${pico.toFixed(1)} m/s²`);
       }
     };
 
@@ -3699,7 +3725,7 @@ Descargar reporte (.txt)
 
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Deja el celular quieto sobre una mesa por la noche. Si el acelerómetro detecta
-                  vibración de <strong>Onda P/S (&gt; 2.4 m/s²)</strong>, lanza una{' '}
+                  vibración <strong>sostenida (2 s, pico &gt; 2.4 m/s²)</strong>, lanza una{' '}
                   <strong>notificación externa</strong> y abre el <strong>Modo Pánico</strong>.
                 </p>
 
