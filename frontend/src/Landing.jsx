@@ -10,6 +10,8 @@ const API_URL = import.meta.env.VITE_API_URL
 const DEMO_USUARIO = import.meta.env.VITE_DEMO_USUARIO
 const DEMO_CLAVE = import.meta.env.VITE_DEMO_CLAVE
 const VIDEO_URL = import.meta.env.VITE_VIDEO_URL
+// Vacío = la landing vive dentro de la app (/demo); en Netlify apunta a la app publicada
+const APP_URL = import.meta.env.VITE_APP_URL || ''
 
 const SECCIONES = [['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['tecnologia', 'Tecnología'],
   ['en-vivo', 'En vivo'], ['equipo', 'Equipo']]
@@ -211,15 +213,15 @@ function Pruebalo() {
   return (
     <SeccionOscura id="pruebalo" etiqueta="Pruébalo" titulo="Dos entradas, una sola app">
       <div className="grid gap-4 md:grid-cols-2">
-        <a href="/" className="group rounded-3xl bg-white p-7 text-slate-900 transition hover:-translate-y-0.5">
+        <a href={`${APP_URL}/`} className="group rounded-3xl bg-white p-7 text-slate-900 transition hover:-translate-y-0.5">
           <Smartphone className="h-10 w-10 text-blue-700" aria-hidden="true" />
           <h3 className="mt-4 text-2xl font-bold">Soy ciudadano</h3>
-          <p className="mt-1 text-slate-600">Sin cuenta. Mejor desde el celular: toma una foto de un muro o fachada.</p>
+          <p className="mt-1 text-slate-600">Cuenta opcional. Mejor desde el celular: toma una foto de un muro o fachada.</p>
           <span className="mt-4 inline-flex items-center gap-2 font-semibold text-blue-700">
             Abrir la app <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
           </span>
         </a>
-        <a href="/panel" className="group rounded-3xl bg-white/5 p-7 ring-1 ring-white/15 transition hover:-translate-y-0.5">
+        <a href={`${APP_URL}/panel`} className="group rounded-3xl bg-white/5 p-7 ring-1 ring-white/15 transition hover:-translate-y-0.5">
           <HardHat className="h-10 w-10 text-amber-300" aria-hidden="true" />
           <h3 className="mt-4 text-2xl font-bold">Soy ingeniero</h3>
           {DEMO_USUARIO
