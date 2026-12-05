@@ -18,7 +18,7 @@ const APP_URL = import.meta.env.VITE_APP_URL || ''
 // URL del APK de Android (TWA de PWABuilder); vacío = no se muestra el botón
 const APK_URL = import.meta.env.VITE_APK_URL
 
-const SECCIONES = [['problema', 'Por qué importa'], ['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['tecnologia', 'Tecnología'],
+const SECCIONES = [['problema', 'Por qué importa'], ['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['ingeniero', 'Panel del ingeniero'], ['tecnologia', 'Tecnología'],
   ['en-vivo', 'En vivo'], ['pruebalo', 'Guía de prueba'], ['equipo', 'Equipo']]
 
 export default function Landing() {
@@ -30,6 +30,7 @@ export default function Landing() {
         <PorQueImporta />
         <ComoFunciona />
         <Momentos />
+        <PanelDelIngeniero />
         <Tecnologia />
         <EnVivo />
         <Pruebalo />
@@ -252,6 +253,54 @@ function Momentos() {
             <p className="mt-2 text-slate-600">{texto}</p>
           </div>
         ))}
+      </div>
+    </SeccionClara>
+  )
+}
+
+// Qué hace el panel y qué valida el ingeniero: la IA ordena y explica, la persona decide (art. 2.3)
+function PanelDelIngeniero() {
+  const hace = [
+    [ClipboardCheck, 'Cola por prioridad', 'Los casos llegan al instante, ordenados de 0 a 100 por una fórmula fija: daño, personas dentro, gas, material y autoconstrucción.'],
+    [Activity, 'Resumen y mapa', 'Cuántos casos pendientes hay, cuántos en rojo y con alerta de gas, y dónde están (ubicación redondeada a ~100 m).'],
+    [Camera, 'Todo el caso en una vista', 'Fotos del ciudadano, qué vio la IA, por qué eligió ese nivel, su confianza, las normas citadas y las respuestas a las preguntas.'],
+    [Smartphone, 'Funciona sin señal', 'Si se cae la red en la zona del sismo, sus validaciones se guardan en el equipo y se envían solas al volver la conexión.'],
+  ]
+  const valida = [
+    'Que el daño descrito por la IA coincida con lo que se ve en las fotos.',
+    'El nivel: lo confirma o lo corrige (leve, moderado o severo; o vulnerabilidad baja, media o alta).',
+    'Que las normas citadas apliquen al caso (E.030, E.060, E.070, E.080).',
+    'Los motivos de la prioridad, para decidir a quién visitar primero.',
+    'Una nota técnica: inspección presencial, refuerzo o qué revisar.',
+  ]
+  return (
+    <SeccionClara id="ingeniero" etiqueta="Panel del ingeniero" titulo="La IA ordena y explica. El ingeniero decide.">
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:col-span-3">
+          {hace.map(([Icono, titulo, texto]) => (
+            <div key={titulo} className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+              <Icono className="h-8 w-8 text-slate-900" aria-hidden="true" />
+              <h3 className="mt-4 text-lg font-bold">{titulo}</h3>
+              <p className="mt-1 text-slate-600">{texto}</p>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-3xl bg-[#0f1f3d] p-7 text-white lg:col-span-2">
+          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-amber-300">
+            <UserCheck className="h-5 w-5" aria-hidden="true" /> Qué valida el ingeniero
+          </p>
+          <ul className="mt-5 space-y-3">
+            {valida.map((texto) => (
+              <li key={texto} className="flex gap-3 text-slate-200">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" /> {texto}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 rounded-2xl bg-white/10 p-4 text-sm text-slate-200">
+            El ciudadano ve en "Mis reportes" si el ingeniero confirmó o corrigió a la IA y su nota. El panel guarda ambos niveles
+            (IA e ingeniero), así se mide cuánto acierta la IA. Solo entran cuentas de ingeniero creadas por un administrador.
+          </p>
+        </div>
       </div>
     </SeccionClara>
   )
