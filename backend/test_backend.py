@@ -1,10 +1,185 @@
+"""Pruebas sin internet: la IA y Supabase se reemplazan por dobles."""
+
+import io
+import json
+
+import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
-from main import app
+import main
+from agentes import Descripcion, RespuestasAntes, RespuestasDespues, calcular_prioridad, triaje
+from main import app, get_guardar, get_proveedor
+from vision import ErrorVision, FallbackProvider, parsear_respuesta
 
-cliente = TestClient(app)
+DESC_OK = {"es_edificacion": True, "material_observado": "ladrillo", "elementos": ["muro"],
+           "hallazgos": ["grieta diagonal en muro"], "descripcion": "Muro con grieta diagonal."}
+CLS_DESPUES = {"nivel": "leve", "por_que": "Fisura.", "norma_ids": ["E070-agrietamiento", "INVENTADA"], "confianza": 0.8}
+CLS_ANTES = {"nivel": "baja", "por_que": "Ok.", "norma_ids": ["E070-unidades"], "confianza": 0.7,
+             "recomendaciones": [{"problema": "Pandereta", "que_hacer": "Consultar ingeniero", "costo": "medio"}]}
 
 
-def test_salud():
-    r = cliente.get("/salud")
-    assert r.status_code == 200 and r.json() == {"ok": True}
+class ProveedorFalso:
+    """Devuelve en orden las respuestas dadas, validadas con el esquema pedido."""
+
+    def __init__(self, *respuestas, nombre="groq"):
+        self.respuestas, self.nombre, self.llamadas = list(respuestas), nombre, []
+
+    def pedir_json(self, prompt, esquema, imagenes=(), max_tokens=400, etiqueta=""):
+        self.llamadas.append({"prompt": prompt, "imagenes": len(imagenes)})
+        return esquema.model_validate(self.respuestas.pop(0)), self.nombre
+
+
+def jpeg(color=(200, 100, 50)) -> bytes:
+    b = io.BytesIO()
+    Image.new("RGB", (64, 48), color).save(b, "JPEG")
+    return b.getvalue()
+
+
+# ---------- vision ----------
+def test_parsear_respuesta_tolera_texto_alrededor():
+    d = parsear_respuesta('Claro: {"es_edificacion": true, "descripcion": "x"} listo', Descripcion)
+    assert d.es_edificacion and d.descripcion == "x"
+
+
+def test_parsear_respuesta_invalida():
+    with pytest.raises(ErrorVision):
+        parsear_respuesta("sin json", Descripcion)
+
+
+def test_respaldo_si_el_primero_da_429():
+    class Agotado:
+        nombre = "groq"
+        llamadas = 0
+
+        def pedir_json(self, *a):
+            Agotado.llamadas += 1
+            raise ErrorVision("429", reintentable=False)
+
+    class Gemini:  # proveedor individual: devuelve solo el resultado, sin nombre
+        nombre = "gemini"
+
+        def pedir_json(self, prompt, esquema, *a):
+            return esquema.model_validate(DESC_OK)
+
+    fb = FallbackProvider([Agotado(), Gemini()])
+    resultado, nombre = fb.pedir_json("p", Descripcion)
+    assert nombre == "gemini" and resultado.es_edificacion and Agotado.llamadas == 1  # 429 no se reintenta
+
+
+# ---------- agentes ----------
+def test_despues_inclinacion_nunca_leve_y_norma_inventada_descartada():
+    p = ProveedorFalso(DESC_OK, CLS_DESPUES)
+    r = triaje(p, "despues", [jpeg()], "albanileria", "albañilería", RespuestasDespues(inclinacion="si", gas="si"))
+    assert r["nivel"] == "moderado"
+    assert [n["id"] for n in r["normas"]] == ["E070-agrietamiento"]
+    assert r["alerta"] is True and r["recomendaciones"] == []
+    assert p.llamadas[0]["imagenes"] == 1 and p.llamadas[1]["imagenes"] == 0  # agente 2 solo texto
+
+
+def test_antes_adobe_dos_pisos_nunca_baja_y_trae_recomendaciones():
+    p = ProveedorFalso(DESC_OK, CLS_ANTES, nombre="gemini")
+    r = triaje(p, "antes", [jpeg(), jpeg()], "adobe", "adobe", RespuestasAntes(pisos="2"))
+    assert r["nivel"] == "media" and r["recomendaciones"][0]["costo"] == "medio"
+    assert r["alerta"] is False and r["proveedor"] == "gemini"
+    assert "E070-unidades" in [n["id"] for n in r["normas"]]
+
+
+def test_prioridad_es_fija_y_explicable():
+    puntos, motivos = calcular_prioridad("despues", "severo", RespuestasDespues(personas="si", gas="si"), "adobe")
+    assert puntos == 100 and len(motivos) == 4
+    puntos, _ = calcular_prioridad("antes", "baja", RespuestasAntes(), "concreto")
+    assert puntos == 10
+
+
+# ---------- API ----------
+@pytest.fixture
+def cliente():
+    guardados = []
+
+    def guardar(imagenes, fila):
+        guardados.append((imagenes, fila))
+        return 7
+
+    app.dependency_overrides[get_guardar] = lambda: guardar
+    main._uso.clear()
+    c = TestClient(app)
+    c.guardados = guardados
+    yield c
+    app.dependency_overrides.clear()
+
+
+def usar_ia(*respuestas):
+    app.dependency_overrides[get_proveedor] = lambda: ProveedorFalso(*respuestas)
+
+
+def enviar(c, modo="despues", n_fotos=1, respuestas="{}", **extra):
+    archivos = [("fotos", (f"f{i}.jpg", jpeg(), "image/jpeg")) for i in range(n_fotos)]
+    return c.post("/analizar", files=archivos, data={"modo": modo, "respuestas": respuestas, **extra})
+
+
+def test_salud(cliente):
+    assert cliente.get("/salud").json() == {"ok": True}
+
+
+def test_analizar_despues_guarda_todo(cliente):
+    usar_ia(DESC_OK, CLS_DESPUES)
+    r = enviar(cliente, respuestas=json.dumps({"personas": "si"}), lat="-12.04567", lng="-77.03123")
+    assert r.status_code == 200, r.text
+    cuerpo = r.json()
+    assert cuerpo["id"] == 7 and cuerpo["guardado"] and cuerpo["nivel"] == "leve"
+    imagenes, fila = cliente.guardados[0]
+    assert len(imagenes) == 1 and imagenes[0][:2] == b"\xff\xd8"  # JPEG normalizado
+    assert fila["modo"] == "despues" and fila["lat"] == -12.046 and fila["lng"] == -77.031
+    assert fila["normas"] == [{"id": "E070-agrietamiento", "norma": "E.070 Albañilería",
+                               "tema": "Agrietamiento por corte en muros"}]
+    assert fila["respuestas"]["personas"] == "si" and "motivos" in fila["detalle"]
+
+
+def test_analizar_antes_acepta_4_fotos(cliente):
+    usar_ia(DESC_OK, CLS_ANTES)
+    r = enviar(cliente, modo="antes", n_fotos=4, respuestas=json.dumps({"pisos": "1", "construyo": "familia"}))
+    assert r.status_code == 200, r.text
+    assert len(cliente.guardados[0][0]) == 4 and r.json()["recomendaciones"]
+
+
+@pytest.mark.parametrize("modo,n,resp,codigo", [
+    ("otro", 1, "{}", 422),                          # modo inválido
+    ("despues", 3, "{}", 422),                       # demasiadas fotos
+    ("despues", 1, json.dumps({"pisos": "1"}), 422),  # pregunta de ANTES en DESPUÉS
+    ("despues", 1, "no es json", 422),
+])
+def test_validaciones(cliente, modo, n, resp, codigo):
+    usar_ia(DESC_OK, CLS_DESPUES)
+    assert enviar(cliente, modo=modo, n_fotos=n, respuestas=resp).status_code == codigo
+
+
+def test_archivo_que_no_es_imagen(cliente):
+    usar_ia(DESC_OK, CLS_DESPUES)
+    r = cliente.post("/analizar", files=[("fotos", ("x.jpg", b"texto", "image/jpeg"))], data={"modo": "despues"})
+    assert r.status_code == 400
+
+
+def test_no_es_edificacion(cliente):
+    usar_ia({**DESC_OK, "es_edificacion": False})
+    r = enviar(cliente)
+    assert r.status_code == 422 and "edificación" in r.json()["detail"] and not cliente.guardados
+
+
+def test_si_falla_el_guardado_igual_responde(cliente):
+    usar_ia(DESC_OK, CLS_DESPUES)
+
+    def falla(*a):
+        raise RuntimeError("supabase caído")
+
+    app.dependency_overrides[get_guardar] = lambda: falla
+    r = enviar(cliente)
+    assert r.status_code == 200 and r.json()["guardado"] is False
+
+
+def test_limite_por_ip(cliente):
+    for _ in range(main.LIMITE_POR_IP):
+        usar_ia(DESC_OK, CLS_DESPUES)
+        assert enviar(cliente).status_code == 200
+    usar_ia(DESC_OK, CLS_DESPUES)
+    assert enviar(cliente).status_code == 429

@@ -1,10 +1,18 @@
-"""API de SismoTriaje.
+r"""API de SismoTriaje.
 
 Ejecutar en local (desde backend/):  .venv\Scripts\python -m uvicorn main:app --reload
 Documentación interactiva: http://localhost:8000/docs
 """
 
+import io
+import json
+import logging
 import os
+import threading
+import time
+import uuid
+from collections import defaultdict, deque
+from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -12,19 +20,172 @@ from dotenv import load_dotenv
 # Lee backend/.env en local; en Render las variables vienen del panel
 load_dotenv(Path(__file__).with_name(".env"))
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from PIL import Image, ImageOps
+from pydantic import ValidationError
+
+from agentes import RESPUESTAS, NoEsEdificacion, triaje
+from vision import ErrorVision, FallbackProvider, crear_proveedor_desde_env
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+log = logging.getLogger("api")
+
+MAX_BYTES = 5 * 1024 * 1024  # por foto, igual al límite del bucket
+MAX_FOTOS = {"despues": 2, "antes": 4}
+ESTRUCTURAS = {
+    "adobe": "adobe o tapial",
+    "albanileria": "albañilería (ladrillo)",
+    "concreto": "concreto armado",
+    "otro": "otro material",
+    "no_se": "",  # el ciudadano no sabe: la IA lo deduce de las fotos
+}
 
 app = FastAPI(title="SismoTriaje API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()],
     allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Content-Type"],
 )
 
 
+# ---------- Límite por IP (reemplaza al token: nada secreto en el frontend) ----------
+LIMITE_POR_IP = int(os.getenv("LIMITE_POR_IP", "10"))
+VENTANA_S = 600
+_uso: dict[str, deque] = defaultdict(deque)
+_candado = threading.Lock()
+
+
+def limitar_por_ip(request: Request):
+    # shortcut: memoria de un solo proceso y X-Forwarded-For se puede falsear; con varias instancias usar Redis
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    ahora = time.monotonic()
+    with _candado:
+        usos = _uso[ip]
+        while usos and ahora - usos[0] > VENTANA_S:
+            usos.popleft()
+        if len(usos) >= LIMITE_POR_IP:
+            raise HTTPException(429, "Enviaste muchos reportes seguidos. Espera unos minutos e intenta de nuevo.")
+        usos.append(ahora)
+
+
+# ---------- Dependencias (se reemplazan en las pruebas) ----------
+@lru_cache
+def crear_proveedor() -> FallbackProvider:
+    return crear_proveedor_desde_env()
+
+
+def get_proveedor() -> FallbackProvider:
+    try:
+        return crear_proveedor()
+    except ValueError as e:
+        raise HTTPException(503, str(e)) from e
+
+
+@lru_cache
+def get_supabase():
+    from supabase import create_client
+    return create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
+
+
+def guardar_reporte(imagenes: list[bytes], fila: dict) -> int:
+    """Sube las fotos al bucket privado e inserta el reporte. Devuelve el id."""
+    sb = get_supabase()
+    bucket = os.getenv("SUPABASE_BUCKET", "fotos")
+    base = f"{fila['modo']}/{uuid.uuid4().hex}"
+    rutas = []
+    for i, img in enumerate(imagenes):
+        ruta = f"{base}-{i}.jpg"
+        sb.storage.from_(bucket).upload(ruta, img, {"content-type": "image/jpeg"})
+        rutas.append(ruta)
+    return sb.table("reportes").insert({**fila, "fotos": rutas}).execute().data[0]["id"]
+
+
+def get_guardar():
+    return guardar_reporte
+
+
+# ---------- Utilidades ----------
+def normalizar_foto(datos: bytes, lado_max: int) -> bytes:
+    """Verifica que sea una imagen, la endereza, la achica y la pasa a JPEG sin metadatos (quita el GPS del EXIF)."""
+    try:
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(datos)))
+        img = img.convert("RGB")
+    except Exception as e:  # Pillow lanza varios tipos según el archivo
+        raise HTTPException(400, "Uno de los archivos no es una imagen válida") from e
+    img.thumbnail((lado_max, lado_max))
+    salida = io.BytesIO()
+    img.save(salida, "JPEG", quality=85)
+    return salida.getvalue()
+
+
+def ubicacion_aproximada(lat: float | None, lng: float | None) -> tuple[float | None, float | None]:
+    if lat is None or lng is None:
+        return None, None
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise HTTPException(422, "Ubicación fuera de rango")
+    return round(lat, 3), round(lng, 3)  # ~100 m: suficiente para el mapa, no identifica la casa exacta
+
+
+# ---------- Endpoints ----------
 @app.get("/salud")
 def salud():
     """Para Render (health check) y para el ping que evita que se duerma."""
     return {"ok": True}
+
+
+@app.post("/analizar", dependencies=[Depends(limitar_por_ip)])
+def analizar(
+    modo: str = Form(...),
+    fotos: list[UploadFile] = File(...),
+    tipo_estructura: str = Form("no_se"),
+    respuestas: str = Form("{}", max_length=500),
+    lat: float | None = Form(None),
+    lng: float | None = Form(None),
+    proveedor: FallbackProvider = Depends(get_proveedor),
+    guardar=Depends(get_guardar),
+):
+    if modo not in MAX_FOTOS:
+        raise HTTPException(422, "modo debe ser 'antes' o 'despues'")
+    if not 1 <= len(fotos) <= MAX_FOTOS[modo]:
+        raise HTTPException(422, f"Envía entre 1 y {MAX_FOTOS[modo]} fotos en el modo {modo}")
+    if tipo_estructura not in ESTRUCTURAS:
+        raise HTTPException(422, "tipo_estructura no válido")
+    try:
+        r_ciudadano = RESPUESTAS[modo].model_validate(json.loads(respuestas))
+    except (json.JSONDecodeError, ValidationError) as e:
+        raise HTTPException(422, "Respuestas no válidas para este modo") from e
+    lat, lng = ubicacion_aproximada(lat, lng)
+
+    lado = 1568 if len(fotos) == 1 else 1024  # varias fotos más chicas para no pasar el límite de tokens
+    imagenes = []
+    for f in fotos:
+        datos = f.file.read(MAX_BYTES + 1)
+        if len(datos) > MAX_BYTES:
+            raise HTTPException(413, "Cada foto debe pesar menos de 5 MB")
+        imagenes.append(normalizar_foto(datos, lado))
+
+    try:
+        r = triaje(proveedor, modo, imagenes, tipo_estructura, ESTRUCTURAS[tipo_estructura], r_ciudadano)
+    except NoEsEdificacion as e:
+        raise HTTPException(422, str(e)) from e
+    except ErrorVision as e:
+        log.error("IA no disponible: %s", e)
+        raise HTTPException(502, "La IA no respondió. Intenta de nuevo en unos segundos.") from e
+
+    fila = {
+        "modo": modo, "tipo_estructura": tipo_estructura, "respuestas": r_ciudadano.model_dump(),
+        "lat": lat, "lng": lng, "nivel": r["nivel"], "prioridad": r["prioridad"],
+        "que_vi": r["que_vi"], "por_que": r["por_que"],
+        "normas": [{k: n[k] for k in ("id", "norma", "tema")} for n in r["normas"]],
+        "detalle": {k: r[k] for k in ("hallazgos", "recomendaciones", "motivos", "material_observado",
+                                       "foto_adicional_sugerida", "alerta")},
+        "confianza": r["confianza"], "proveedor": r["proveedor"],
+    }
+    try:
+        caso_id = guardar(imagenes, fila)
+    except Exception:  # el ciudadano igual recibe su resultado aunque falle el guardado
+        log.exception("No se pudo guardar el reporte")
+        caso_id = None
+    return {**r, "id": caso_id, "guardado": caso_id is not None}
