@@ -21,7 +21,8 @@
 - **El problema real:** _(completar)_ Tras un sismo en el Perú, miles de viviendas reportan daños a la vez y hay pocos
   ingenieros para inspeccionarlas: no se sabe cuáles revisar primero ni si la familia puede volver a entrar.
   Antes del sismo, la mayoría no sabe si su casa —muchas veces autoconstruida— es vulnerable.
-- **Para quién es:** el ciudadano o propietario (desde el celular, sin cuenta) y el ingeniero de la municipalidad,
+- **Para quién es:** el ciudadano o propietario (desde el celular; la cuenta es opcional y le guarda sus análisis
+  y la revisión del ingeniero) y el ingeniero de la municipalidad,
   Defensa Civil o el Colegio de Ingenieros (panel con cuenta).
 - **Qué cambia con ella:** _(completar)_
 
@@ -29,7 +30,7 @@
 
 - **Enlace o canal de prueba:** _(completar al desplegar)_ App ciudadano `https://TU-APP.vercel.app` ·
   Panel del ingeniero `https://TU-APP.vercel.app/panel` · API `https://sismotriaje-api.onrender.com/docs`
-- **Acceso:** el ciudadano no necesita cuenta. Panel: usuario `_(completar)_` · contraseña `_(completar)_` (cuenta de prueba).
+- **Acceso:** el ciudadano no necesita cuenta (puede crear una con su correo para ver "Mis reportes"). Panel: usuario `_(completar)_` · contraseña `_(completar)_` (cuenta de prueba).
 - **Caso de uso principal, paso a paso:** _(completar)_
   1. _Paso 1_
   2. _Paso 2_
@@ -80,8 +81,8 @@
 - **Límites:** triaje preliminar, no dictamen: una foto no muestra el acero interno ni el suelo. Los resúmenes de
   normas son paráfrasis orientativas. Groq gratis atiende pocos casos por minuto (el resto lo atiende Gemini).
   El límite de 10 reportes cada 10 minutos por IP es en memoria de un solo servidor.
-- **Datos necesarios:** fotos y respuestas del ciudadano (sin datos personales; ubicación opcional redondeada a ~100 m
-  y fotos sin metadatos). Para un piloto: casos validados por ingenieros para medir la precisión.
+- **Datos necesarios:** fotos y respuestas del ciudadano (ubicación opcional redondeada a ~100 m y fotos sin metadatos).
+  El único dato personal es el correo de quien crea cuenta, y es opcional. Para un piloto: casos validados por ingenieros para medir la precisión.
 - **Qué falta para un piloto:** _(completar)_ 1. Una municipalidad y sus ingenieros. 2. Normas con texto oficial y artículo.
   3. Medir el acuerdo IA–ingeniero con casos reales.
 
@@ -111,5 +112,6 @@ _(completar: enlace al video de hasta 3 minutos)_
 
 - Claves solo en variables de entorno (`backend/.env.example`, `frontend/.env.example`); `.env` está en `.gitignore`.
 - La clave secreta de Supabase vive solo en el backend; el frontend usa la clave publicable y RLS:
-  sin sesión no se lee nada, el ingeniero solo cambia `estado`, `nota` y `nivel_ingeniero`, y nadie borra.
+  sin sesión no se lee nada, el ciudadano con cuenta solo ve sus propios casos, el ingeniero (rol que asigna un admin
+  en `app_metadata`) ve todos y solo cambia `estado`, `nota` y `nivel_ingeniero`, y nadie borra.
 - Fotos en un bucket privado (el panel usa enlaces firmados) y sin metadatos EXIF.

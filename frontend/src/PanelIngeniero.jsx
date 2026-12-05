@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { esIngeniero, supabase, useSesion } from "./supabase.js";
 
 // ==========================================
 // CONFIGURACIÓN
 // ==========================================
-// Clave publicable: puede ir en el navegador porque RLS solo deja leer y actualizar con sesión iniciada
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 // Cuenta de prueba para el jurado: viene de frontend/.env, nunca escrita en el código
 const DEMO_USUARIO = import.meta.env.VITE_DEMO_USUARIO || "";
@@ -74,22 +70,8 @@ function Etiqueta({ clase, children }) {
 }
 
 // ==========================================
-// BLOQUE A: LOGIN OBLIGATORIO (SUPABASE AUTH)
+// BLOQUE A: LOGIN OBLIGATORIO (SUPABASE AUTH, SOLO ROL INGENIERO)
 // ==========================================
-function useSesion() {
-  // undefined = todavía se está leyendo la sesión guardada
-  const [sesion, setSesion] = useState(supabase ? undefined : null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSesion(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSesion(s));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  return sesion;
-}
-
 function VistaLoginIngeniero() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -586,7 +568,8 @@ function DetalleCaso({ caso, onGuardado }) {
 // ==========================================
 export default function Panel() {
   const sesion = useSesion();
-  const { reportes, cargando, error, reemplazar } = useReportes(sesion?.user?.id);
+  const ingeniero = esIngeniero(sesion);
+  const { reportes, cargando, error, reemplazar } = useReportes(ingeniero ? sesion.user.id : null);
   const [modo, setModo] = useState("todos");
   const [estado, setEstado] = useState("pendiente");
   const [casoIdSeleccionado, setCasoIdSeleccionado] = useState(null);
@@ -605,6 +588,31 @@ export default function Panel() {
   }
   if (!sesion) {
     return <VistaLoginIngeniero />;
+  }
+  if (!ingeniero) {
+    // Una cuenta de ciudadano no entra al panel (RLS tampoco le dejaría ver casos ajenos)
+    return (
+      <main className="min-h-dvh bg-slate-100 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-xl shadow border border-slate-200 p-6 space-y-3">
+          <h1 className="text-xl font-bold text-slate-900">Esta cuenta no es de ingeniero</h1>
+          <p className="text-sm text-slate-600">
+            {sesion.user.email} es una cuenta de ciudadano. Tus reportes están en la app, en "Mis reportes".
+          </p>
+          <div className="flex gap-2">
+            <a href="/" className="rounded-lg bg-slate-900 text-white px-4 py-2 text-sm font-medium">
+              Ir a la app
+            </a>
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50 cursor-pointer"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   return (
