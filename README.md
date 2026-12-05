@@ -169,7 +169,7 @@ el texto oficial con su artículo.
 | Nombre | Rol |
 |---|---|
 | Jherson | Backend, agentes de IA e infraestructura (Supabase, Render) |
-| Nicole | App del ciudadano |
+| Nicole Morales | App del ciudadano |
 | José | Panel del ingeniero (validación sin conexión) y entrega |
 
 ## 7. Demo (opcional)
