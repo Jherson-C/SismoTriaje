@@ -57,7 +57,6 @@ import {
   Bell,
   Wifi,
   WifiOff,
-  BatteryCharging,
   Send,
   Activity,
   Navigation,
@@ -87,6 +86,7 @@ import {
 } from 'lucide-react';
 import { API_URL } from './comun.jsx';
 import { cabeceraSesion } from './supabase.js';
+import LogoSismo from './LogoSismo.jsx';
 import CuentaCiudadano from './CuentaCiudadano.jsx';
 
 /* ============================================================================
@@ -2355,13 +2355,11 @@ export default function App() {
             {isOnline ? 'PERÚ · SISMOTRIAJE' : 'MODO OFFLINE · LOCAL'}
           </span>
           <div className="flex items-center gap-2 text-slate-300">
-            <span className="font-mono text-[10px] text-emerald-400">{locationState.factorS}</span>
             {isOnline ? (
               <Wifi className="w-3.5 h-3.5 text-emerald-400" />
             ) : (
               <WifiOff className="w-3.5 h-3.5 text-amber-400" />
             )}
-            <BatteryCharging className="w-4 h-4 text-emerald-400" />
           </div>
         </div>
 
@@ -2382,9 +2380,7 @@ export default function App() {
                   <ArrowLeft className="w-4 h-4 text-white" />
                 </button>
               ) : (
-                <div className="w-9 h-9 rounded-xl bg-red-700 flex items-center justify-center shadow-inner border border-red-500/40 shrink-0">
-                  <ShieldAlert className="w-5 h-5 text-white" />
-                </div>
+                <LogoSismo className="w-9 h-9 shrink-0" />
               )}
 
               <div className="min-w-0">
