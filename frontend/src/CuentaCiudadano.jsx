@@ -5,7 +5,7 @@
 //   import { cabeceraSesion } from './supabase.js'           -> headers del fetch a /analizar
 import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
-import { supabase, useSesion } from "./supabase.js";
+import { esIngeniero, supabase, useSesion } from "./supabase.js";
 
 const ESTILOS_NIVEL = {
   severo: "bg-red-100 text-red-800", alta: "bg-red-100 text-red-800",
@@ -100,6 +100,11 @@ function FormularioCuenta() {
           {cargando ? "Un momento..." : modo === "entrar" ? "Entrar" : "Crear cuenta"}
         </button>
       </form>
+
+      {/* En el APK no hay barra de direcciones: este es el camino al panel */}
+      <a href="/panel" className="block text-center text-sm font-semibold text-slate-700 underline">
+        ¿Eres ingeniero? Entra al panel de ingeniero
+      </a>
     </div>
   );
 }
@@ -230,6 +235,11 @@ export default function CuentaCiudadano({ compacto = false }) {
                     Cerrar sesión
                   </button>
                 </div>
+                {esIngeniero(sesion) && (
+                  <a href="/panel" className="block rounded-lg bg-slate-900 text-white py-3 text-center text-base font-semibold">
+                    Abrir panel de ingeniero
+                  </a>
+                )}
                 <MisReportes usuarioId={sesion.user.id} />
               </>
             ) : (
