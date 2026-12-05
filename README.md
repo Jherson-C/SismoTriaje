@@ -97,6 +97,7 @@
 |---|---|---|
 | FastAPI, Uvicorn, python-multipart, httpx, python-dotenv, Pillow, supabase-py, pytest | Librerías abiertas de PyPI (MIT, BSD, HPND, Apache-2.0 según cada una) | Sí |
 | React, Vite, Tailwind CSS, vite-plugin-pwa, @supabase/supabase-js, Leaflet, lucide-react | Librerías abiertas de npm (MIT, BSD-2-Clause, ISC según cada una) | Sí |
+| APK de Android generado con PWABuilder (Trusted Web Activity de Google / Bubblewrap) | PWABuilder (MIT) y Bubblewrap (Apache-2.0); el APK envuelve la app web publicada | Sí |
 | Mapas de OpenStreetMap | © colaboradores de OpenStreetMap (ODbL) | Sí |
 | Catálogo de sismos del USGS (API FDSN), usado en la landing | Datos públicos del Servicio Geológico de EE. UU. (dominio público) | Sí |
 | Cifras de la landing | GRADE para ADI Perú (2024), INDECI vía Andina y Norma E.030; cada cifra enlaza su fuente | Sí |

@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.sismotriaje_app.twa",
+        "sha256_cert_fingerprints": ["7E:F3:4C:D1:07:2B:78:37:3B:8B:F2:A0:47:3E:70:5C:5A:9E:10:64:39:F3:E3:EA:E9:74:33:31:65:46:52:2B"]
+      }
+    }]

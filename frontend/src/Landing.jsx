@@ -404,9 +404,17 @@ function Pruebalo() {
           )}
         </figure>
         {APK_URL && (
-          <a href={APK_URL} download className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-slate-900">
-            <Download className="h-5 w-5" aria-hidden="true" /> Descargar para Android (APK)
-          </a>
+          <figure className="flex items-center gap-4">
+            {/* qr-apk.png apunta a https://sismotriaje.netlify.app/sismotriaje.apk */}
+            <img src="/qr-apk.png" alt="Código QR para descargar el APK de Android" className="h-28 w-28 rounded-2xl bg-white p-2"
+              onError={(ev) => { ev.currentTarget.style.display = 'none' }} />
+            <figcaption className="space-y-2 text-sm text-slate-300">
+              <a href={APK_URL} download className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-slate-900">
+                <Download className="h-5 w-5" aria-hidden="true" /> Descargar para Android (APK)
+              </a>
+              <span className="block">Solo Android: al instalar, permite "orígenes desconocidos". En iPhone usa el QR de la web.</span>
+            </figcaption>
+          </figure>
         )}
         {VIDEO_URL && (
           <a href={VIDEO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-amber-300 underline">
