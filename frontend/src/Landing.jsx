@@ -5,7 +5,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
   Activity, AlertTriangle, ArrowRight, Download, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
-  PlayCircle, Siren, Smartphone, UserCheck,
+  Monitor, PlayCircle, Siren, Smartphone, UserCheck,
 } from 'lucide-react'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -335,8 +335,8 @@ function EnVivo() {
 // Guía para el jurado: cada paso dice qué hacer y qué se debe ver
 const GUIA = [
   ['Ciudadano · Después del sismo', [
-    'Abre la app en el celular (código QR) y toca DESPUÉS.',
-    'Toma una foto de un muro con grietas, o usa la muestra "Grieta en X".',
+    'En el celular instala el APK (QR, Android); en la PC usa la versión de navegador. Toca DESPUÉS.',
+    'Toma o sube una foto de un muro con grietas, o usa la muestra "Grieta en X".',
     'Responde las preguntas (personas dentro, gas, inclinación, puertas) y toca "Obtener dictamen".',
   ], 'Semáforo, prioridad 0–100 con cada motivo, qué vio la IA, por qué y la norma E.0xx que aplica.'],
   ['Ciudadano · Antes del sismo', [
@@ -344,7 +344,7 @@ const GUIA = [
     'Indica si se autoconstruyó, el material y los pisos, y toca "Analizar".',
   ], 'Vulnerabilidad baja, media o alta y un plan: qué reforzar y su costo relativo.'],
   ['Ingeniero · Panel', [
-    'Abre el panel en una computadora con la cuenta de prueba.',
+    'Abre el panel en el navegador de la PC con la cuenta de prueba.',
     'Tu caso aparece en la cola al instante, ordenado por prioridad y en el mapa.',
     'Ábrelo, mira las fotos y confirma o corrige el nivel de la IA con una nota.',
   ], 'El caso pasa a "revisado" y en "En vivo" suben los revisados y el acuerdo IA–ingeniero.'],
@@ -371,51 +371,47 @@ function Pruebalo() {
         Opcional: en la app crea una cuenta (solo correo) antes de enviar; en "Mis reportes" verás la revisión del ingeniero.
         El servidor gratuito se duerme: el primer análisis puede tardar hasta 1 minuto.
       </p>
+      {APK_URL && (
+        <div className="mb-6 flex flex-wrap items-center gap-5 rounded-3xl bg-white p-6 text-slate-900">
+          {/* qr-apk.png apunta a https://sismotriaje.netlify.app/sismotriaje.apk */}
+          <img src="/qr-apk.png" alt="Código QR para descargar el APK de Android" className="h-32 w-32 rounded-2xl ring-1 ring-slate-200 p-1.5"
+            onError={(ev) => { ev.currentTarget.style.display = 'none' }} />
+          <div className="space-y-2">
+            <p className="flex items-center gap-2 text-sm font-semibold text-blue-700">
+              <Smartphone className="h-5 w-5" aria-hidden="true" /> Prueba en el celular
+            </p>
+            <h3 className="text-2xl font-bold">Instala la app de Android (APK)</h3>
+            <p className="text-slate-600">Escanea el QR con la cámara o descárgala aquí. Al instalar, permite "orígenes desconocidos".</p>
+            <a href={APK_URL} download className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 font-semibold text-white">
+              <Download className="h-5 w-5" aria-hidden="true" /> Descargar APK
+            </a>
+          </div>
+        </div>
+      )}
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-300">
+        <Monitor className="h-5 w-5" aria-hidden="true" /> Prueba en la PC (versión de navegador)
+      </p>
       <div className="grid gap-4 md:grid-cols-2">
-        <a href={`${APP_URL}/`} className="group rounded-3xl bg-white p-7 text-slate-900 transition hover:-translate-y-0.5">
-          <Smartphone className="h-10 w-10 text-blue-700" aria-hidden="true" />
+        <a href={`${APP_URL}/`} className="group rounded-3xl bg-white/5 p-7 ring-1 ring-white/15 transition hover:-translate-y-0.5">
+          <Monitor className="h-10 w-10 text-blue-300" aria-hidden="true" />
           <h3 className="mt-4 text-2xl font-bold">Soy ciudadano</h3>
-          <p className="mt-1 text-slate-600">Cuenta opcional. Mejor desde el celular: toma una foto de un muro o fachada.</p>
-          <span className="mt-4 inline-flex items-center gap-2 font-semibold text-blue-700">
-            Abrir la app <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
+          <p className="mt-1 text-slate-300">Versión de navegador. Cuenta opcional: sube una foto de un muro o fachada, o usa una muestra.</p>
+          <span className="mt-4 inline-flex items-center gap-2 font-semibold text-blue-300">
+            Abrir en el navegador <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
           </span>
         </a>
         <a href={`${APP_URL}/panel`} className="group rounded-3xl bg-white/5 p-7 ring-1 ring-white/15 transition hover:-translate-y-0.5">
           <HardHat className="h-10 w-10 text-amber-300" aria-hidden="true" />
           <h3 className="mt-4 text-2xl font-bold">Soy ingeniero</h3>
           {DEMO_USUARIO
-            ? <p className="mt-1 text-slate-300">Cuenta de prueba: <b className="text-white">{DEMO_USUARIO}</b> · clave <b className="text-white">{DEMO_CLAVE}</b></p>
-            : <p className="mt-1 text-slate-300">La cuenta de prueba está en el README del repositorio.</p>}
+            ? <p className="mt-1 text-slate-300">Panel en el navegador. Cuenta de prueba: <b className="text-white">{DEMO_USUARIO}</b> · clave <b className="text-white">{DEMO_CLAVE}</b></p>
+            : <p className="mt-1 text-slate-300">Panel en el navegador. La cuenta de prueba está en el README del repositorio.</p>}
           <span className="mt-4 inline-flex items-center gap-2 font-semibold text-amber-300">
             Abrir el panel <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
           </span>
         </a>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-6">
-        {/* qr.png se agrega al final con la URL pública; si no existe, no se muestra */}
-        <figure className="flex items-center gap-4">
-          <img src="/qr.png" alt="Código QR para abrir la app en el celular" className="h-28 w-28 rounded-2xl bg-white p-2"
-            onError={(ev) => { ev.currentTarget.parentElement.style.display = 'none' }} />
-          {APP_URL && (
-            <figcaption className="text-sm text-slate-300">
-              Escanéalo con la cámara del celular<br />
-              <a href={APP_URL} className="font-semibold text-white underline">{APP_URL.replace('https://', '')}</a>
-            </figcaption>
-          )}
-        </figure>
-        {APK_URL && (
-          <figure className="flex items-center gap-4">
-            {/* qr-apk.png apunta a https://sismotriaje.netlify.app/sismotriaje.apk */}
-            <img src="/qr-apk.png" alt="Código QR para descargar el APK de Android" className="h-28 w-28 rounded-2xl bg-white p-2"
-              onError={(ev) => { ev.currentTarget.style.display = 'none' }} />
-            <figcaption className="space-y-2 text-sm text-slate-300">
-              <a href={APK_URL} download className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-slate-900">
-                <Download className="h-5 w-5" aria-hidden="true" /> Descargar para Android (APK)
-              </a>
-              <span className="block">Solo Android: al instalar, permite "orígenes desconocidos". En iPhone usa el QR de la web.</span>
-            </figcaption>
-          </figure>
-        )}
         {VIDEO_URL && (
           <a href={VIDEO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-amber-300 underline">
             <PlayCircle className="h-5 w-5" aria-hidden="true" /> Ver el video de 3 minutos
