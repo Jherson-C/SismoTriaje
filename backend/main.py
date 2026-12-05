@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 # Lee backend/.env en local; en Render las variables vienen del panel
 load_dotenv(Path(__file__).with_name(".env"))
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageOps
 from pydantic import ValidationError
@@ -46,7 +46,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()],
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -104,6 +104,28 @@ def guardar_reporte(imagenes: list[bytes], fila: dict) -> int:
 
 def get_guardar():
     return guardar_reporte
+
+
+def leer_usuario(token: str) -> str:
+    """Pregunta a Supabase Auth de quién es el token (lanza si no es válido). Devuelve el id."""
+    return get_supabase().auth.get_user(token).user.id
+
+
+def get_leer_usuario():
+    return leer_usuario
+
+
+def usuario_actual(authorization: str | None = Header(None), leer=Depends(get_leer_usuario)) -> str | None:
+    """Cuenta opcional del ciudadano: sin cabecera el reporte es anónimo; con token inválido se avisa."""
+    if not authorization:
+        return None
+    esquema, _, token = authorization.partition(" ")
+    try:
+        if esquema.lower() != "bearer" or not token:
+            raise ValueError("cabecera Authorization mal formada")
+        return leer(token)
+    except Exception as e:  # token vencido, falsificado o Supabase caído
+        raise HTTPException(401, "Tu sesión venció. Vuelve a iniciar sesión o envía el reporte sin cuenta.") from e
 
 
 def leer_resumen() -> list[dict]:
@@ -184,6 +206,7 @@ def analizar(
     lng: float | None = Form(None),
     proveedor: FallbackProvider = Depends(get_proveedor),
     guardar=Depends(get_guardar),
+    usuario_id: str | None = Depends(usuario_actual),
 ):
     if modo not in MAX_FOTOS:
         raise HTTPException(422, "modo debe ser 'antes' o 'despues'")
@@ -221,6 +244,7 @@ def analizar(
         "detalle": {k: r[k] for k in ("hallazgos", "recomendaciones", "motivos", "material_observado",
                                        "foto_adicional_sugerida", "alerta")},
         "confianza": r["confianza"], "proveedor": r["proveedor"],
+        "usuario_id": usuario_id,  # None = reporte sin cuenta
     }
     try:
         caso_id = guardar(imagenes, fila)

@@ -177,6 +177,35 @@ def test_si_falla_el_guardado_igual_responde(cliente):
     assert r.status_code == 200 and r.json()["guardado"] is False
 
 
+def test_reporte_sin_cuenta_queda_anonimo(cliente):
+    usar_ia(DESC_OK, CLS_DESPUES)
+    assert enviar(cliente).status_code == 200
+    assert cliente.guardados[0][1]["usuario_id"] is None
+
+
+def test_reporte_con_cuenta_queda_ligado_al_usuario(cliente):
+    usar_ia(DESC_OK, CLS_DESPUES)
+    app.dependency_overrides[main.get_leer_usuario] = lambda: lambda token: f"uid-de-{token}"
+    r = cliente.post("/analizar", files=[("fotos", ("f.jpg", jpeg(), "image/jpeg"))],
+                     data={"modo": "despues"}, headers={"Authorization": "Bearer abc"})
+    assert r.status_code == 200, r.text
+    assert cliente.guardados[0][1]["usuario_id"] == "uid-de-abc"
+
+
+@pytest.mark.parametrize("cabecera", ["Bearer vencido", "Basic abc", "Bearer "])
+def test_token_invalido_da_401_sin_gastar_ia(cliente, cabecera):
+    falso = ProveedorFalso(DESC_OK, CLS_DESPUES)
+    app.dependency_overrides[get_proveedor] = lambda: falso
+
+    def rechaza(token):
+        raise RuntimeError("token inválido")
+
+    app.dependency_overrides[main.get_leer_usuario] = lambda: rechaza
+    r = cliente.post("/analizar", files=[("fotos", ("f.jpg", jpeg(), "image/jpeg"))],
+                     data={"modo": "despues"}, headers={"Authorization": cabecera})
+    assert r.status_code == 401 and not falso.llamadas and not cliente.guardados
+
+
 def test_limite_por_ip(cliente):
     for _ in range(main.LIMITE_POR_IP):
         usar_ia(DESC_OK, CLS_DESPUES)

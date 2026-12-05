@@ -25,6 +25,7 @@ create table public.reportes (
   estado          text not null default 'pendiente' check (estado in ('pendiente', 'revisado')),
   nivel_ingeniero text,                    -- corrección humana
   nota            text,                    -- comentario del ingeniero
+  usuario_id      uuid references auth.users(id) on delete set null,  -- cuenta opcional del ciudadano (null = anónimo)
   -- el nivel tiene que corresponder al modo
   constraint nivel_segun_modo check (
     (modo = 'despues' and nivel in ('leve', 'moderado', 'severo')
@@ -37,27 +38,41 @@ create table public.reportes (
 
 create index reportes_creado_en_idx on public.reportes (creado_en desc);
 create index reportes_modo_prioridad_idx on public.reportes (modo, prioridad desc);
+create index reportes_usuario_idx on public.reportes (usuario_id, creado_en desc);
 
 -- 2) Seguridad (RLS)
 -- El backend usa la clave secreta (service role) y se salta RLS: es el único que inserta.
--- Solo un usuario con sesión (el ingeniero, cuenta creada por un admin) puede LEER y cambiar
--- estado, nota y nivel_ingeniero. Un visitante anónimo no ve nada. Nadie borra.
+-- Dos tipos de cuenta en Supabase Auth:
+--   ingeniero  -> app_metadata.rol = 'ingeniero' (solo lo asigna un admin; el usuario no puede cambiarlo).
+--                 Lee todos los casos y solo cambia estado, nota y nivel_ingeniero.
+--   ciudadano  -> se registra solo (cuenta opcional). Lee únicamente sus casos y no cambia nada.
+-- Un visitante anónimo no ve nada. Nadie borra.
+create or replace function public.es_ingeniero() returns boolean
+language sql stable
+set search_path = ''
+as $$ select coalesce((auth.jwt() -> 'app_metadata' ->> 'rol') = 'ingeniero', false) $$;
+
 alter table public.reportes enable row level security;
 
-create policy "ingeniero lee"
+create policy "ingeniero lee todo, ciudadano lo suyo"
   on public.reportes for select
   to authenticated
-  using (true);
+  using ((select public.es_ingeniero()) or usuario_id = (select auth.uid()));
 
 create policy "ingeniero actualiza"
   on public.reportes for update
   to authenticated
-  using (true)
-  with check (true);
+  using ((select public.es_ingeniero()))
+  with check ((select public.es_ingeniero()));
 
 revoke all on public.reportes from anon;
 revoke insert, update, delete on public.reportes from authenticated;
 grant update (estado, nota, nivel_ingeniero) on public.reportes to authenticated;
+
+-- Dar rol de ingeniero a una cuenta creada en Authentication > Users > Add user (Auto Confirm):
+--   update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"rol":"ingeniero"}'
+--   where email = 'CORREO-DEL-INGENIERO';
+-- El ingeniero debe cerrar sesión y volver a entrar para que su token traiga el rol.
 
 -- 3) Tiempo real: el panel recibe cada INSERT/UPDATE al instante (respeta RLS)
 alter publication supabase_realtime add table public.reportes;
@@ -70,4 +85,4 @@ values ('fotos', 'fotos', false, 5242880, array['image/jpeg', 'image/png', 'imag
 create policy "ingeniero ve fotos"
   on storage.objects for select
   to authenticated
-  using (bucket_id = 'fotos');
+  using (bucket_id = 'fotos' and (select public.es_ingeniero()));
