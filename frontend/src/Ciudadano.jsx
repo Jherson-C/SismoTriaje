@@ -238,6 +238,33 @@ const SOIL_ZONES = [
   }
 ];
 
+// Sin ubicación: no se muestra ningún distrito ni coordenada inventada (antes salía "Breña" a todos)
+const SIN_UBICACION = {
+  zoneId: null,
+  district: 'Ubicación sin compartir',
+  soilType: 'S2 · Suelo Intermedio Estándar (Asumido)',
+  factorS: 'S = 1.05',
+  riskPoints: 6,
+  isCoastalTsunami: false,
+  coords: null,
+  gpsReal: false,
+  note: 'RNE E.030 (Art. 14): Al no contar con ubicación, se asume perfil de suelo intermedio S2 por seguridad.'
+};
+
+// Zona de ejemplo más cercana (a menos de ~3 km) o null: las zonas cargadas son solo unos distritos de Lima
+function zonaCercana(lat, lng) {
+  let mejor = null;
+  let dMejor = 0.03; // grados, ~3 km
+  for (const z of SOIL_ZONES) {
+    const d = Math.hypot(z.coords.lat - lat, z.coords.lng - lng);
+    if (d < dMejor) {
+      mejor = z;
+      dMejor = d;
+    }
+  }
+  return mejor;
+}
+
 /* ============================================================================
  * 📁 CARPETA: src/data/technicalSamples.js
  * Propósito: Ilustraciones técnicas en SVG embebido para pruebas sin cámara y
@@ -625,16 +652,45 @@ function downloadReportTextFile(report, onSuccess) {
  * API para pedir auxilio bajo escombros sin depender de archivos externos.
  * ============================================================================ */
 
+// Silbato como archivo WAV generado en el celular y reproducido con <audio> en bucle:
+// - <audio> suena aunque el iPhone esté en modo silencio (Web Audio no).
+// - Dos tonos cercanos (3.15 y 3.35 kHz) recortados = onda casi cuadrada, mucho más fuerte que un seno
+//   en el parlante del celular. Patrón de auxilio: 3 pitidos largos y una pausa.
+function wavSilbato() {
+  const tasa = 22050;
+  const tramos = [[0.6, 1], [0.2, 0], [0.6, 1], [0.2, 0], [0.6, 1], [0.8, 0]]; // [segundos, suena]
+  const total = Math.round(tasa * tramos.reduce((a, [t]) => a + t, 0));
+  const buf = new ArrayBuffer(44 + total * 2);
+  const v = new DataView(buf);
+  const txt = (o, t) => [...t].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)));
+  txt(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); txt(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, tasa, true); v.setUint32(28, tasa * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  txt(36, 'data'); v.setUint32(40, total * 2, true);
+  let n = 0;
+  for (const [seg, suena] of tramos) {
+    const muestras = Math.round(tasa * seg);
+    for (let k = 0; k < muestras; k++, n++) {
+      let x = 0;
+      if (suena) {
+        const t = n / tasa;
+        x = Math.sin(2 * Math.PI * 3150 * t) + Math.sin(2 * Math.PI * 3350 * t);
+        x = Math.max(-1, Math.min(1, x * 3)); // recorte: más volumen percibido
+        const borde = Math.min(1, k / 200, (muestras - k) / 200); // sin chasquidos
+        x *= borde;
+      }
+      v.setInt16(44 + n * 2, x * 32767, true);
+    }
+  }
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
 function useRescueWhistle(onNotify) {
   const [whistleActive, setWhistleActive] = useState(false);
-  const audioCtxRef = useRef(null);
-  const intervalRef = useRef(null);
+  const audioRef = useRef(null);
 
   const stopWhistle = () => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
+    if (audioRef.current) audioRef.current.pause();
     setWhistleActive(false);
   };
 
@@ -643,38 +699,59 @@ function useRescueWhistle(onNotify) {
       stopWhistle();
       return;
     }
+    if (!audioRef.current) {
+      audioRef.current = new Audio(wavSilbato());
+      audioRef.current.loop = true;
+    }
+    audioRef.current.volume = 1;
+    audioRef.current.currentTime = 0;
+    audioRef.current
+      .play()
+      .then(() => setWhistleActive(true))
+      .catch(() => onNotify && onNotify('Sube el volumen del teléfono y vuelve a tocar el silbato'));
+  };
+
+  useEffect(() => () => audioRef.current?.pause(), []);
+
+  return { whistleActive, toggleWhistle, stopWhistle };
+}
+
+// Linterna real: enciende el flash de la cámara trasera (Android Chrome). iPhone no permite
+// encenderlo desde el navegador: ahí queda solo la pantalla en blanco y se avisa.
+function useLinterna(onNotify) {
+  const [encendida, setEncendida] = useState(false);
+  const streamRef = useRef(null);
+
+  const apagar = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setEncendida(false);
+  };
+
+  const alternar = async () => {
+    if (encendida) {
+      apagar();
+      return;
+    }
+    setEncendida(true); // la pantalla en blanco ayuda igual mientras se pide la cámara
     try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioContextClass();
-      if (audioCtxRef.current.state === 'suspended') audioCtxRef.current.resume();
-
-      const playPulse = () => {
-        const ctx = audioCtxRef.current;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(3150, ctx.currentTime);
-        gain.gain.setValueAtTime(0.001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.58);
-      };
-
-      setWhistleActive(true);
-      playPulse();
-      intervalRef.current = setInterval(playPulse, 950);
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+      const pista = stream.getVideoTracks()[0];
+      if (pista?.getCapabilities?.().torch) {
+        await pista.applyConstraints({ advanced: [{ torch: true }] });
+        streamRef.current = stream;
+        return;
+      }
+      stream.getTracks().forEach((t) => t.stop());
+      onNotify('Este celular no deja encender el flash desde la web: usa la pantalla o la linterna del sistema');
     } catch {
-      if (onNotify) onNotify('Activa el sonido del teléfono para usar el silbato');
+      onNotify('Sin acceso a la cámara: se usa la pantalla como luz');
     }
   };
 
-  useEffect(() => () => stopWhistle(), []);
+  useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), []);
 
-  return { whistleActive, toggleWhistle, stopWhistle };
+  return { linternaEncendida: encendida, alternarLinterna: alternar, apagarLinterna: apagar };
 }
 
 /* ============================================================================
@@ -889,10 +966,24 @@ function ExplainablePhotoViewer({
 }
 
 function SafeEvacuationMapCard({ zoneId, district, isTsunamiZone }) {
-  const zoneData = SOIL_ZONES.find((z) => z.id === zoneId) || SOIL_ZONES[0];
-  const points = zoneData.safePoints || [];
+  const zoneData = SOIL_ZONES.find((z) => z.id === zoneId) || null;
+  const points = zoneData?.safePoints || [];
   const [selectedPointId, setSelectedPointId] = useState(points[0]?.id);
   const activePoint = points.find((p) => p.id === selectedPointId) || points[0];
+
+  if (!zoneData) {
+    return (
+      <div className="rounded-2xl border-2 border-red-600 bg-slate-900 text-white p-3.5 space-y-1.5 shadow-sm">
+        <h3 className="text-sm font-extrabold flex items-center gap-1.5">
+          <Compass className="w-4 h-4" /> Punto de reunión
+        </h3>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          No hay puntos de reunión cargados para tu zona. Ve a un parque o espacio abierto, lejos de
+          cables, postes y fachadas. Consulta los puntos oficiales de tu municipalidad o de INDECI.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1741,25 +1832,15 @@ export default function App() {
   // 2. Estado de geolocalización y perfil de suelo (RNE E.030)
   const [locationState, setLocationState] = useState(() => {
     try {
-      const savedLoc = localStorage.getItem('sismotriaje_location_v1');
+      const savedLoc = localStorage.getItem('sismotriaje_location_v2');
       if (savedLoc) return JSON.parse(savedLoc);
     } catch {}
-    return {
-      status: 'pending',
-      zoneId: 'brena_s1',
-      district: 'Breña / Cercado de Lima',
-      soilType: 'S1 · Roca o Suelo Muy Rígido (Conglomerado de Lima)',
-      factorS: 'S = 1.00',
-      riskPoints: 4,
-      isCoastalTsunami: false,
-      coords: { lat: -12.0594, lng: -77.0518 },
-      note: 'RNE E.030 (Tabla N° 3): Suelo rígido con baja amplificación dinámica.'
-    };
+    return { ...SIN_UBICACION, status: 'pending' };
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('sismotriaje_location_v1', JSON.stringify(locationState));
+      localStorage.setItem('sismotriaje_location_v2', JSON.stringify(locationState));
     } catch {}
   }, [locationState]);
 
@@ -1817,10 +1898,10 @@ export default function App() {
 
   // 4. Modo Pánico + Hooks de Hardware (Silbato 3.15 kHz y Acelerómetro DeviceMotion)
   const [panicModeActive, setPanicModeActive] = useState(false);
-  const [flashlightScreen, setFlashlightScreen] = useState(false);
   const [quakeElapsedSec, setQuakeElapsedSec] = useState(0);
 
   const { whistleActive, toggleWhistle, stopWhistle } = useRescueWhistle(notify);
+  const { linternaEncendida, alternarLinterna, apagarLinterna } = useLinterna(notify);
 
   const triggerSeismicPanicAlert = (sourceLabel = 'Sensor Acelerómetro') => {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -1863,7 +1944,7 @@ export default function App() {
     if (!panicModeActive) {
       setQuakeElapsedSec(0);
       stopWhistle();
-      setFlashlightScreen(false);
+      apagarLinterna();
       return;
     }
     const timer = setInterval(() => setQuakeElapsedSec((prev) => prev + 1), 1000);
@@ -1947,41 +2028,58 @@ export default function App() {
     }
   };
 
+  const continuarFlujoPendiente = () => {
+    if (pendingTargetFlow) {
+      const next = pendingTargetFlow;
+      setPendingTargetFlow(null);
+      setFlowMode(next);
+      setStep(1);
+    }
+  };
+
   const handleAuthorizeDeviceGPS = () => {
     setIsLocatingGPS(true);
-    const applyBrenaCoords = (lat, lng, sourceLabel) => {
-      const zone = SOIL_ZONES[0];
+    // Con GPS real: si cae cerca de una zona de ejemplo se usa su suelo; si no, suelo S2 asumido.
+    // Nunca se pone un distrito que no corresponde.
+    const aplicarGps = (lat, lng) => {
+      const zone = zonaCercana(lat, lng);
       setLocationState({
+        ...(zone
+          ? {
+              zoneId: zone.id,
+              district: zone.district,
+              soilType: zone.soilType,
+              factorS: zone.factorS,
+              riskPoints: zone.riskPoints,
+              isCoastalTsunami: zone.isCoastalTsunami,
+              note: zone.note
+            }
+          : { ...SIN_UBICACION, district: 'Tu ubicación (GPS)' }),
         status: 'granted',
-        zoneId: zone.id,
-        district: zone.district,
-        soilType: zone.soilType,
-        factorS: zone.factorS,
-        riskPoints: zone.riskPoints,
-        isCoastalTsunami: zone.isCoastalTsunami,
         coords: { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) },
-        gpsReal: sourceLabel === 'GPS exacto',
-        note: zone.note
+        gpsReal: true
       });
       setIsLocatingGPS(false);
       setShowLocationModal(false);
-      notify(`GPS autorizado (${sourceLabel}) · ${zone.factorS}`);
-      if (pendingTargetFlow) {
-        const next = pendingTargetFlow;
-        setPendingTargetFlow(null);
-        setFlowMode(next);
-        setStep(1);
-      }
+      notify(zone ? `GPS activado · ${zone.factorS}` : 'GPS activado · suelo S2 asumido');
+      continuarFlujoPendiente();
+    };
+    const sinGps = () => {
+      setIsLocatingGPS(false);
+      setLocationState({ ...SIN_UBICACION, status: 'denied' });
+      setShowLocationModal(false);
+      notify('No se pudo obtener el GPS · continúa sin ubicación');
+      continuarFlujoPendiente();
     };
 
     if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => applyBrenaCoords(pos.coords.latitude, pos.coords.longitude, 'GPS exacto'),
-        () => applyBrenaCoords(-12.0594, -77.0518, 'Red / CISMID'),
-        { timeout: 3500 }
+        (pos) => aplicarGps(pos.coords.latitude, pos.coords.longitude),
+        sinGps,
+        { timeout: 8000 }
       );
     } else {
-      setTimeout(() => applyBrenaCoords(-12.0594, -77.0518, 'CISMID Lima'), 600);
+      sinGps();
     }
   };
 
@@ -1994,39 +2092,20 @@ export default function App() {
       factorS: zone.factorS,
       riskPoints: zone.riskPoints,
       isCoastalTsunami: zone.isCoastalTsunami,
-      coords: zone.coords,
+      coords: null, // zona de ejemplo: no es la ubicación de la persona
+      gpsReal: false,
       note: zone.note
     });
     setShowLocationModal(false);
-    notify(`Zona aplicada: ${zone.district} (${zone.factorS})`);
-    if (pendingTargetFlow) {
-      const next = pendingTargetFlow;
-      setPendingTargetFlow(null);
-      setFlowMode(next);
-      setStep(1);
-    }
+    notify(`Zona de ejemplo: ${zone.district} (${zone.factorS})`);
+    continuarFlujoPendiente();
   };
 
   const handleSkipLocation = () => {
-    setLocationState({
-      status: 'denied',
-      zoneId: 'brena_s1',
-      district: 'Ubicación no compartida',
-      soilType: 'S2 · Suelo Intermedio Estándar (Asumido)',
-      factorS: 'S = 1.05',
-      riskPoints: 6,
-      isCoastalTsunami: false,
-      coords: null,
-      note: 'RNE E.030 (Art. 14): Al no contar con GPS, se asume perfil de suelo intermedio S2 por seguridad.'
-    });
+    setLocationState({ ...SIN_UBICACION, status: 'denied' });
     setShowLocationModal(false);
     notify('Continuando sin GPS (Perfil S2 asumido)');
-    if (pendingTargetFlow) {
-      const next = pendingTargetFlow;
-      setPendingTargetFlow(null);
-      setFlowMode(next);
-      setStep(1);
-    }
+    continuarFlujoPendiente();
   };
 
   const resetToHome = () => {
@@ -4167,8 +4246,8 @@ Descargar reporte (.txt)
           <PanicModeOverlay
             district={locationState.district}
             elapsedSec={quakeElapsedSec}
-            flashlightScreen={flashlightScreen}
-            onToggleFlashlight={() => setFlashlightScreen((v) => !v)}
+            flashlightScreen={linternaEncendida}
+            onToggleFlashlight={alternarLinterna}
             whistleActive={whistleActive}
             onToggleWhistle={toggleWhistle}
             onSpeakGuidance={() =>
