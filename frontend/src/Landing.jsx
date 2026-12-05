@@ -212,7 +212,7 @@ function SismosEnVivo() {
         )}
         <p className="mt-3 text-xs text-slate-500">
           Fuente: <a href="https://earthquake.usgs.gov/earthquakes/search/" target="_blank" rel="noreferrer" className="underline">
-            catálogo del USGS</a>, actualizado al abrir la página. Para el reporte oficial del Perú: IGP.
+            catálogo del USGS</a>
         </p>
       </div>
       <div ref={mapaRef} className="z-0 h-72 rounded-2xl border border-stone-200 bg-stone-100 lg:col-span-3"
