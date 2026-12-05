@@ -11,7 +11,7 @@ las fotos y citan la norma técnica peruana, y un ingeniero valida cada caso des
 Pruébala en **https://sismotriaje.netlify.app**: ahí está la guía de prueba, el QR del APK de Android y los enlaces a la
 versión de navegador.
 
-## 1. Problema e impacto — criterio A
+## 1. Problema e impacto
 
 En el Perú, 7 de cada 10 viviendas urbanas son autoconstruidas (GRADE para ADI Perú, 2024) y la costa, incluida Lima,
 está en la zona de mayor peligro sísmico de la Norma E.030. Cuando ocurre un sismo fuerte, miles de familias reportan
@@ -30,7 +30,7 @@ al azar: recibe una cola ordenada por urgencia, con las fotos, lo que vio la IA 
 primero los casos graves, como los que tienen personas adentro, olor a gas o muros inclinados. Cada validación queda
 registrada, así que también se puede medir cuánto acierta la IA.
 
-## 2. Cómo probar la solución — criterio B
+## 2. Cómo probar la solución
 
 Lo más simple es entrar a la landing, https://sismotriaje.netlify.app, que tiene una guía de prueba en tres pasos. En un
 celular Android se puede instalar el APK escaneando el QR o desde https://sismotriaje.netlify.app/sismotriaje.apk (al
@@ -80,7 +80,7 @@ APK se genera con `npm run build:apk` y luego `cd android; .\gradlew.bat assembl
 El contrato de la API está en [docs/api.md](docs/api.md) y el esquema de la base de datos en
 [docs/supabase.sql](docs/supabase.sql).
 
-## 3. Uso de IA — criterio C
+## 3. Uso de IA
 
 | Herramienta o modelo | Para qué se usa | Dónde corre |
 |---|---|---|
@@ -136,7 +136,7 @@ Hay dos límites técnicos que conviene saber. El modelo de Groq acepta hasta tr
 o más fotos, o si Groq falla o se queda sin cuota, responde Gemini. Y los textos del catálogo de normas son resúmenes
 orientativos escritos por nosotros: antes de un piloto real hay que reemplazarlos por el texto oficial con su artículo.
 
-## 4. Viabilidad — criterio D
+## 4. Viabilidad
 
 Hoy la demo corre completa en planes gratuitos de Groq, Gemini, Supabase, Render y Netlify, así que cuesta US$ 0. A
 escala, el costo variable son las dos llamadas de IA por caso, que con un modelo económico como Gemini Flash Lite o Groq
