@@ -1,0 +1,24 @@
+# Secretos: nunca subir
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+
+# Resultados locales de pruebas
+scripts/resultados*.csv
+scripts/fotos/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

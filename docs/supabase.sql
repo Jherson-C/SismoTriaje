@@ -1,0 +1,2 @@
+-- Esquema de Supabase de SismoTriaje (tabla reportes con columna modo, RLS, Realtime y bucket de fotos).
+-- Correr en Supabase > SQL Editor.
