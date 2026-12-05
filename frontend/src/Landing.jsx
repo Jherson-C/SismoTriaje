@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle, ArrowRight, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
-  PlayCircle, ShieldCheck, Siren, Smartphone, UserCheck,
+  PlayCircle, Siren, Smartphone, UserCheck,
 } from 'lucide-react'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -70,7 +70,7 @@ function Portada() {
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-amber-200/40 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-40 h-[28rem] w-[28rem] rounded-full bg-blue-200/40 blur-3xl" />
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-16 md:pt-24 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-16 md:pt-24">
         <div>
           <p className="text-sm font-medium text-slate-500">ConstruThon 2026 · Equipo CT-097</p>
           <h1 className="mt-3 text-6xl font-black tracking-tight md:text-8xl">SismoTriaje</h1>
@@ -91,70 +91,8 @@ function Portada() {
             </a>
           </div>
         </div>
-        <TarjetaEjemplo />
       </div>
     </section>
-  )
-}
-
-// Resultados reales de la IA durante las pruebas (resumidos), para que el jurado vea qué devuelve sin probar aún
-const EJEMPLOS = {
-  despues: {
-    etiqueta: 'Después del sismo', nivel: 'Moderado', color: 'bg-amber-400 text-slate-900', prioridad: 60,
-    accion: 'Uso restringido hasta que un ingeniero lo revise.',
-    vio: 'Muro de ladrillo con una grieta diagonal que lo atraviesa de arriba abajo; sin colapso ni inclinación.',
-    motivos: ['Nivel moderado (+35)', 'Hay personas dentro (+20)', 'Puertas que se traban (+5)'],
-    norma: 'E.070 Albañilería · Agrietamiento por corte en muros',
-  },
-  antes: {
-    etiqueta: 'Antes del sismo', nivel: 'Vulnerabilidad alta', color: 'bg-red-500 text-white', prioridad: 80,
-    accion: 'Consulta a un ingeniero colegiado antes de ampliar o reforzar.',
-    vio: 'Muros portantes sin columnas ni vigas de confinamiento visibles, en una vivienda de 3 pisos.',
-    motivos: ['Vulnerabilidad alta (+50)', 'Tres o más pisos (+10)', 'Construida sin ingeniero (+10)', 'Ampliaciones sin ingeniero (+10)'],
-    norma: 'E.070 Albañilería · Albañilería confinada',
-  },
-}
-
-function TarjetaEjemplo() {
-  const [modo, setModo] = useState('despues')
-  const e = EJEMPLOS[modo]
-  return (
-    <div className="min-w-0 rounded-3xl bg-slate-900 p-5 text-white shadow-2xl ring-1 ring-white/10">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs">
-          <span className="h-2 w-2 rounded-full bg-amber-400" /> Ejemplo de resultado real
-        </span>
-        <div className="flex rounded-full bg-white/10 p-1 text-xs" role="group" aria-label="Elegir ejemplo">
-          {Object.entries(EJEMPLOS).map(([clave, ej]) => (
-            <button key={clave} type="button" onClick={() => setModo(clave)} aria-pressed={modo === clave}
-              className={`rounded-full px-3 py-1 font-semibold transition ${modo === clave ? 'bg-white text-slate-900' : 'text-slate-300'}`}>
-              {ej.etiqueta}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className={`mt-4 rounded-2xl p-4 ${e.color}`}>
-        <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Triaje preliminar</p>
-        <p className="text-3xl font-black">{e.nivel}</p>
-        <p className="mt-1 text-sm font-semibold">{e.accion}</p>
-      </div>
-
-      <div className="mt-4">
-        <div className="mb-1 flex justify-between text-sm"><span className="text-slate-300">Prioridad de atención</span><b>{e.prioridad}/100</b></div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-amber-400" style={{ width: `${e.prioridad}%` }} />
-        </div>
-        <ul className="mt-2 space-y-0.5 text-xs text-slate-400">{e.motivos.map((m) => <li key={m}>• {m}</li>)}</ul>
-      </div>
-
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-400">Qué vio la IA</p>
-      <p className="mt-1 text-sm text-slate-200">{e.vio}</p>
-
-      <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs text-amber-300 ring-1 ring-white/10">
-        <ShieldCheck className="h-4 w-4" aria-hidden="true" /> {e.norma}
-      </p>
-    </div>
   )
 }
 
