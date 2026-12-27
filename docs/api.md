@@ -16,7 +16,8 @@ Funciona sin cuenta. El backend limita a 10 reportes cada 10 min por IP (respond
 
 Respuestas de **DESPUÉS** (`si` / `no` / `no_se`):
 `personas` ¿Hay personas dentro? · `inclinacion` ¿Algún muro, columna o techo está inclinado o hundido? ·
-`puertas` ¿Las puertas o ventanas se traban? · `gas` ¿Huele a gas o hay cables caídos?
+`puertas` ¿Las puertas o ventanas se traban? · `gas` ¿Huele a gas o hay cables caídos? ·
+`grietas_x` ¿Hay grietas diagonales, en X o en escalera? · `objetos` ¿Hay parapetos, vidrios o ladrillos por caer?
 
 Respuestas de **ANTES**:
 `pisos`: `1`, `2`, `3_o_mas`, `no_se` · `antiguedad`: `menos_10`, `10_a_30`, `mas_30`, `no_se` ·

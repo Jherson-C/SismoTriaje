@@ -26,6 +26,8 @@ class RespuestasDespues(BaseModel):
     inclinacion: SiNo = "no_se"  # ¿Algún muro, columna o techo está inclinado o hundido?
     puertas: SiNo = "no_se"      # ¿Las puertas o ventanas se traban?
     gas: SiNo = "no_se"          # ¿Huele a gas o hay cables caídos?
+    grietas_x: SiNo = "no_se"    # ¿Grietas diagonales en X o en escalera?
+    objetos: SiNo = "no_se"      # ¿Parapetos, vidrios o ladrillos sueltos por caer?
 
 
 class RespuestasAntes(BaseModel):
@@ -162,6 +164,8 @@ def calcular_prioridad(modo: str, nivel: str, r: BaseModel, tipo_estructura: str
         sumar(r.personas == "si", 20, "Hay personas dentro")
         sumar(r.gas == "si", 15, "Olor a gas o cables caídos")
         sumar(r.inclinacion == "si", 10, "Elementos inclinados o hundidos")
+        sumar(r.grietas_x == "si", 10, "Grietas diagonales o en X")
+        sumar(r.objetos == "si", 5, "Objetos sueltos por caer")
         sumar(r.puertas == "si", 5, "Puertas o ventanas trabadas")
         sumar(tipo_estructura == "adobe", 5, "Construcción de adobe")
     else:

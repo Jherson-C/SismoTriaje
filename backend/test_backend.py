@@ -107,6 +107,8 @@ def test_antes_adobe_dos_pisos_nunca_baja_y_trae_recomendaciones():
 def test_prioridad_es_fija_y_explicable():
     puntos, motivos = calcular_prioridad("despues", "severo", RespuestasDespues(personas="si", gas="si"), "adobe")
     assert puntos == 100 and len(motivos) == 4
+    puntos, motivos = calcular_prioridad("despues", "moderado", RespuestasDespues(grietas_x="si", objetos="si"), "no_se")
+    assert puntos == 50 and motivos[1:] == ["Grietas diagonales o en X (+10)", "Objetos sueltos por caer (+5)"]
     puntos, _ = calcular_prioridad("antes", "baja", RespuestasAntes(), "concreto")
     assert puntos == 10
 
