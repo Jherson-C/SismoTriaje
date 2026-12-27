@@ -8,6 +8,9 @@ const URL = import.meta.env.VITE_SUPABASE_URL;
 const CLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const supabase = URL && CLAVE ? createClient(URL, CLAVE) : null;
 
+/** Sin Supabase configurado la app corre sola: casos de ejemplo y datos en el navegador (demo.js). */
+export const DEMO = !supabase;
+
 /** Sesión actual: undefined mientras se lee la guardada, null si no hay sesión. */
 export function useSesion() {
   const [sesion, setSesion] = useState(supabase ? undefined : null);

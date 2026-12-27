@@ -1,0 +1,316 @@
+[
+  {
+    "id": "grieta-x",
+    "titulo": "Grieta en X",
+    "detalle": "Muro interior con falla por corte",
+    "modo": "despues",
+    "tipo": "no_se",
+    "fotos": [
+      "/ejemplos/grieta-x.jpg"
+    ],
+    "coords": null,
+    "form": {
+      "peopleInside": false,
+      "gasLeak": false,
+      "wallTiltedOrColumnFailed": false,
+      "diagonalCracks": true,
+      "doorsJammed": false,
+      "looseFallingDebris": true
+    },
+    "credito": {
+      "autor": "Gobierno de la Ciudad de Nuevo Taipéi",
+      "licencia": "Attribution",
+      "url": "https://commons.wikimedia.org/wiki/File:%E4%B8%AD%E5%92%8C%E9%80%A3%E5%9F%8E%E8%B7%AF222%E5%B7%B76%E5%BC%842-10%E8%99%9F%EF%BC%8C34%E5%B9%B4%E5%B1%8B%E9%BD%A1%E3%80%81%E5%9C%B0%E4%B8%8A4%E5%B1%A4%E5%BB%BA%E7%AF%89%E7%89%A9%EF%BC%8C%E5%9B%A0%E5%89%AA%E5%8A%9B%E7%89%86%E5%8F%8A2%E6%94%AF%E6%A8%93%E6%A2%AF%E9%96%93%E6%9F%B1%E5%8F%97%E6%90%8D%EF%BC%8C%E6%96%B0%E5%8C%97%E5%B8%82%E6%94%BF%E5%BA%9C%E6%8E%A1%E5%8F%96%E9%A0%90%E9%98%B2%E6%80%A7%E7%96%8F%E6%95%A3%E4%BD%8F%E6%88%B6%EF%BC%8C%E7%9B%AE%E5%89%8D%E6%9C%8912%E6%88%B6%E8%A2%AB%E5%AE%89%E7%BD%AE.jpg"
+    },
+    "ia": {
+      "nivel": "severo",
+      "que_vi": "Se observa un muro interior de albañilería afectado por amplias grietas diagonales cruzadas en forma de X. Hay desprendimiento de revestimiento y acumulación de fragmentos de ladrillo y mortero en la base del muro.",
+      "hallazgos": [
+        "grietas diagonales en forma de X que cruzan el muro principal",
+        "desprendimiento de tarrajeo y exposición de ladrillos en la zona central de las grietas",
+        "acumulación de escombros de ladrillo y mortero en el piso"
+      ],
+      "material_observado": "albañilería confinada y concreto",
+      "por_que": "La presencia de grietas diagonales cruzadas en forma de X en el muro principal indica una falla por corte severa que compromete la resistencia estructural de la albañilería confinada. Ante la duda y al tratarse de daños estructurales importantes con desprendimiento y escombros, se clasifica como severo para evitar el ingreso hasta una evaluación detallada.",
+      "normas": [
+        {
+          "id": "E070-agrietamiento",
+          "norma": "E.070 Albañilería",
+          "tema": "Agrietamiento por corte en muros",
+          "resumen": "Las grietas diagonales en muros portantes indican esfuerzo cortante; si atraviesan las columnas de confinamiento el daño es grave."
+        },
+        {
+          "id": "E070-confinamiento",
+          "norma": "E.070 Albañilería",
+          "tema": "Albañilería confinada",
+          "resumen": "Los muros portantes deben estar enmarcados por columnas y vigas de concreto armado que los mantengan unidos."
+        }
+      ],
+      "recomendaciones": [],
+      "confianza": 0.85,
+      "foto_adicional_sugerida": "Fotografía en plano general de la fachada y columnas perimetrales para verificar si el daño por corte afectó a los elementos de concreto armado de confinamiento.",
+      "proveedor": "gemini"
+    }
+  },
+  {
+    "id": "pisco",
+    "titulo": "Edificio dañado, Pisco",
+    "detalle": "Sismo de Pisco, 2007",
+    "modo": "despues",
+    "tipo": "no_se",
+    "fotos": [
+      "/ejemplos/pisco.jpg"
+    ],
+    "coords": {
+      "lat": -13.71,
+      "lng": -76.203
+    },
+    "form": {
+      "peopleInside": false,
+      "gasLeak": false,
+      "wallTiltedOrColumnFailed": true,
+      "diagonalCracks": true,
+      "doorsJammed": false,
+      "looseFallingDebris": true
+    },
+    "credito": {
+      "autor": "Martin St-Amant",
+      "licencia": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:38_-_Tremblement_de_terre_-_Ao%C3%BBt_2007.JPG"
+    },
+    "ia": {
+      "nivel": "severo",
+      "que_vi": "Se observa una edificación de varios niveles con colapso parcial y desprendimiento de muros de albañilería en los pisos superiores. Existen grietas diagonales y verticales significativas que atraviesan los paños de ladrillo, así como elementos de concreto armado con fracturas y desplazamiento en la zona de la azotea.",
+      "hallazgos": [
+        "Muros de albañilería con colapso parcial en los pisos superiores",
+        "Grietas diagonales y verticales pronunciadas en los muros de los niveles altos",
+        "Viga superior y estructura de azotea fracturadas con desplazamiento",
+        "Acero de refuerzo expuesto en elementos estructurales superiores",
+        "Desprendimiento de bloques de ladrillo en fachada"
+      ],
+      "material_observado": "albañilería confinada y concreto armado",
+      "por_que": "La edificación presenta colapso parcial en los pisos superiores, muros de albañilería con grietas diagonales pronunciadas y acero de refuerzo expuesto en elementos estructurales superiores. Ante daños estructurales tan críticos con riesgo de colapso, se clasifica como daño severo.",
+      "normas": [
+        {
+          "id": "E070-agrietamiento",
+          "norma": "E.070 Albañilería",
+          "tema": "Agrietamiento por corte en muros",
+          "resumen": "Las grietas diagonales en muros portantes indican esfuerzo cortante; si atraviesan las columnas de confinamiento el daño es grave."
+        },
+        {
+          "id": "E060-refuerzo",
+          "norma": "E.060 Concreto Armado",
+          "tema": "Recubrimiento y estado del acero",
+          "resumen": "El acero debe estar cubierto de concreto; acero expuesto, oxidado o pandeado y concreto triturado reducen la resistencia del elemento."
+        },
+        {
+          "id": "E030-objetivos",
+          "norma": "E.030 Diseño Sismorresistente",
+          "tema": "Filosofía del diseño sismorresistente",
+          "resumen": "Las edificaciones deben evitar pérdidas de vidas: ante un sismo severo pueden dañarse, pero no colapsar."
+        }
+      ],
+      "recomendaciones": [],
+      "confianza": 0.95,
+      "foto_adicional_sugerida": "Fotografía detallada de las columnas afectadas en los niveles inferiores para verificar si el daño estructural se propaga hacia la base.",
+      "proveedor": "gemini"
+    }
+  },
+  {
+    "id": "callao",
+    "titulo": "Daño en acabados, Callao",
+    "detalle": "Sismo del Callao, 2025",
+    "modo": "despues",
+    "tipo": "no_se",
+    "fotos": [
+      "/ejemplos/callao.jpg"
+    ],
+    "coords": {
+      "lat": -12.056,
+      "lng": -77.118
+    },
+    "form": {
+      "peopleInside": false,
+      "gasLeak": false,
+      "wallTiltedOrColumnFailed": false,
+      "diagonalCracks": false,
+      "doorsJammed": false,
+      "looseFallingDebris": true
+    },
+    "credito": {
+      "autor": "Zyxo123",
+      "licencia": "CC0",
+      "url": "https://commons.wikimedia.org/wiki/File:Vivienda_da%C3%B1ada_por_sismo_en_el_Callao_de_junio_de_2025.jpg"
+    },
+    "ia": {
+      "nivel": "leve",
+      "que_vi": "Se observa una escalera interior con acabados de cerámica y una baranda metálica. Hay presencia de múltiples fragmentos y trozos de vidrio roto esparcidos sobre los peldaños y el suelo de la escalera.",
+      "hallazgos": [
+        "Vidrios rotos acumulados sobre los escalones",
+        "Fragmentos de vidrio dispersos en la baranda y gradas"
+      ],
+      "material_observado": "Concreto armado y albañilería",
+      "por_que": "Los hallazgos se limitan a la presencia de vidrios rotos acumulados en la escalera y los peldaños, sin evidenciar daños estructurales en elementos de concreto armado o albañilería. Corresponde principalmente a afectaciones en elementos no estructurales y acabados.",
+      "normas": [
+        {
+          "id": "E030-no-estructurales",
+          "norma": "E.030 Diseño Sismorresistente",
+          "tema": "Elementos no estructurales",
+          "resumen": "Tabiques, parapetos, cercos y tanques deben estar anclados o aislados: su caída es un peligro."
+        }
+      ],
+      "recomendaciones": [],
+      "confianza": 0.85,
+      "foto_adicional_sugerida": "Fotografía panorámica de los muros y columnas adyacentes a la escalera para descartar fisuras estructurales ocultas.",
+      "proveedor": "gemini"
+    }
+  },
+  {
+    "id": "lima",
+    "titulo": "Vivienda autoconstruida, Lima",
+    "detalle": "Dos pisos con voladizo",
+    "modo": "antes",
+    "tipo": "albanileria",
+    "fotos": [
+      "/ejemplos/lima-fachada.jpg",
+      "/ejemplos/lima-muro.jpg",
+      "/ejemplos/lima-techo.jpg"
+    ],
+    "coords": null,
+    "form": {
+      "selfBuilt": true,
+      "brickType": "pandereta",
+      "floors": "2",
+      "softSoil": false,
+      "antiguedad": "10_a_30",
+      "ampliaciones": "si"
+    },
+    "credito": {
+      "autor": "Dianasalazarr",
+      "licencia": "CC0",
+      "url": "https://commons.wikimedia.org/wiki/File:Casa_del_AAHH_Medalla_Milagrosa.jpg"
+    },
+    "ia": {
+      "nivel": "alta",
+      "que_vi": "Se observa una edificación de dos pisos con fachada de albañilería y un tercer nivel precario con techo de calamina. Presenta indicios de humedad en la base del primer nivel y acabados pendientes en el segundo piso cubierto por telas.",
+      "hallazgos": [
+        "falta de pintura y acabado en el segundo piso con telas cubriendo los vanos",
+        "humedad y desprendimiento de pintura en la base del muro del primer piso",
+        "voladizo pronunciado en la losa del segundo piso",
+        "construcción superior ligera con techo de calamina y madera",
+        "presencia de cables eléctricos cruzando la fachada"
+      ],
+      "material_observado": "albañilería confinada y concreto armado",
+      "por_que": "La vivienda presenta uso de ladrillo pandereta en muros portantes y ampliaciones informales sin planos ni supervisión profesional. Además, cuenta con voladizos pronunciados y problemas de humedad en la base del primer piso que afectan la integridad estructural.",
+      "normas": [
+        {
+          "id": "E070-unidades",
+          "norma": "E.070 Albañilería",
+          "tema": "Ladrillo pandereta en muros portantes",
+          "resumen": "Los ladrillos tubulares (pandereta) no deben usarse en muros portantes en las zonas sísmicas 2, 3 y 4; solo en tabiques."
+        },
+        {
+          "id": "E070-confinamiento",
+          "norma": "E.070 Albañilería",
+          "tema": "Albañilería confinada",
+          "resumen": "Los muros portantes deben estar enmarcados por columnas y vigas de concreto armado que los mantengan unidos."
+        },
+        {
+          "id": "E030-irregularidad",
+          "norma": "E.030 Diseño Sismorresistente",
+          "tema": "Irregularidades estructurales",
+          "resumen": "Irregularidades como el piso blando (primer piso con pocos muros, p. ej. cochera), las discontinuidades o los voladizos concentran el daño y deben evitarse o diseñarse."
+        }
+      ],
+      "recomendaciones": [
+        {
+          "problema": "Uso de ladrillo pandereta en muros portantes.",
+          "que_hacer": "Realizar una evaluación estructural con un ing. civil para determinar si se requiere añadir nuevos muros de concreto armado o albañilería con ladrillo King Kong.",
+          "costo": "alto"
+        },
+        {
+          "problema": "Humedad y desprendimiento de pintura en la base del primer piso.",
+          "que_hacer": "Picar el revoque dañado, aplicar un impermeabilizante en la base del muro y volver a tarrajear para evitar la corrosión interna del acero.",
+          "costo": "medio"
+        },
+        {
+          "problema": "Voladizo pronunciado sin elementos de soporte visibles.",
+          "que_hacer": "Inspeccionar la armadura del voladizo y evaluar la colocación de columnas o puntales de apoyo adicionales para reducir la deflexión y el riesgo de colapso.",
+          "costo": "alto"
+        }
+      ],
+      "confianza": 0.95,
+      "foto_adicional_sugerida": "Foto cercana de la base del muro con humedad y de las conexiones de los voladizos en el segundo piso.",
+      "proveedor": "gemini"
+    }
+  },
+  {
+    "id": "lamas",
+    "titulo": "Casa de tapial, Lamas",
+    "detalle": "San Martín, muros de tierra",
+    "modo": "antes",
+    "tipo": "adobe",
+    "fotos": [
+      "/ejemplos/lamas-fachada.jpg",
+      "/ejemplos/lamas-muro.jpg",
+      "/ejemplos/lamas-techo.jpg"
+    ],
+    "coords": {
+      "lat": -6.42,
+      "lng": -76.52
+    },
+    "form": {
+      "selfBuilt": true,
+      "brickType": "adobe",
+      "floors": "1",
+      "softSoil": true,
+      "antiguedad": "mas_30",
+      "ampliaciones": "no"
+    },
+    "credito": {
+      "autor": "Pitxiquin",
+      "licencia": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Casa_de_tova_a_Lamas,_San_Mart%C3%ADn.jpg"
+    },
+    "ia": {
+      "nivel": "alta",
+      "que_vi": "La edificación de un piso está construida con muros de tapial y presenta importantes grietas verticales en la fachada. Carece de elementos estructurales de confinamiento, mostrando alta vulnerabilidad sísmica.",
+      "hallazgos": [
+        "Grietas verticales extensas en la pared frontal de tapial junto al medidor de luz",
+        "Ausencia total de columnas y vigas de confinamiento de concreto armado",
+        "Elementos de madera empotrados en los muros sin anclaje sismorresistente adecuado"
+      ],
+      "material_observado": "tapial",
+      "por_que": "La vivienda es de tapial de más de 30 años con grietas verticales extensas y carece totalmente de elementos de confinamiento de concreto armado. Ante un sismo, este material presenta alta fragilidad y riesgo de colapso repentino.",
+      "normas": [
+        {
+          "id": "E080-tierra",
+          "norma": "E.080 Diseño y Construcción con Tierra Reforzada",
+          "tema": "Adobe y tapial",
+          "resumen": "Las construcciones de tierra son frágiles ante sismos: requieren refuerzos (mallas, viga collar) y altura limitada; las grietas en esquinas y encuentros de muros indican pérdida de estabilidad."
+        },
+        {
+          "id": "E030-zonificacion",
+          "norma": "E.030 Diseño Sismorresistente",
+          "tema": "Zonificación sísmica",
+          "resumen": "El Perú se divide en 4 zonas sísmicas; la zona 4 (gran parte de la costa) es la de mayor peligro."
+        }
+      ],
+      "recomendaciones": [
+        {
+          "problema": "Muros de tapial con grietas verticales y sin confinamiento",
+          "que_hacer": "Instalar mallas electrosoldadas o geomallas con mortero de cemento en los muros para dar refuerzo lateral.",
+          "costo": "medio"
+        },
+        {
+          "problema": "Ausencia de vigas soleras y anclaje para la cobertura",
+          "que_hacer": "Colocar una viga solera de madera o concreto perimetral que amarre los muros de tapial y asegure la cobertura.",
+          "costo": "medio"
+        }
+      ],
+      "confianza": 0.95,
+      "foto_adicional_sugerida": "Foto cercana de las grietas verticales en la fachada y la unión entre el muro de tapial y la cobertura de calamina.",
+      "proveedor": "gemini"
+    }
+  }
+]
