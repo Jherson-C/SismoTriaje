@@ -4,12 +4,12 @@
 
 **ConstruThon 2026 · Equipo CT-097**
 
-SismoTriaje es una app para que cualquier familia peruana revise su casa con el celular. Antes de un sismo le dice qué
+SismoTriaje es un asistente de evaluación sísmica de viviendas: cualquier familia peruana revisa su casa con el celular. Antes de un sismo le dice qué
 tan vulnerable es y qué reforzar; después de un sismo le dice si es seguro volver a entrar. Dos agentes de IA analizan
 las fotos y citan la norma técnica peruana, y un ingeniero valida cada caso desde un panel ordenado por prioridad.
 
-Pruébala en **https://sismotriaje.netlify.app**: ahí está la guía de prueba, el QR del APK de Android y los enlaces a la
-versión de navegador.
+Se puede probar completa sin cuentas, sin base de datos y sin claves de IA:
+**https://sismotriaje-app.onrender.com**. La presentación del proyecto está en https://sismotriaje-landing.onrender.com.
 
 ## 1. Problema e impacto
 
@@ -32,35 +32,50 @@ registrada, así que también se puede medir cuánto acierta la IA.
 
 ## 2. Cómo probar la solución
 
-Lo más simple es entrar a la landing, https://sismotriaje.netlify.app, que tiene una guía de prueba en tres pasos. En un
-celular Android se puede instalar el APK escaneando el QR o desde https://sismotriaje.netlify.app/sismotriaje.apk (al
-instalar hay que permitir "orígenes desconocidos"). En la PC se usa la versión de navegador: la app del ciudadano está en
-https://sismotriaje-app.netlify.app y el panel del ingeniero en https://sismotriaje-app.netlify.app/panel. La API y su
-documentación están en https://sismotriaje-api.onrender.com/docs; como está en un plan gratis, la primera llamada puede
-tardar cerca de un minuto si el servidor estaba dormido.
+Lo más simple es la web: la [app del ciudadano](https://sismotriaje-app.onrender.com), el
+[panel del ingeniero](https://sismotriaje-app.onrender.com/panel) y la
+[API con su documentación](https://sismotriaje-api.onrender.com/docs). La API está en un plan gratis: la primera llamada
+puede tardar cerca de un minuto. Los casos de ejemplo no la necesitan.
 
-El ciudadano no necesita cuenta. Para el panel hay una cuenta de prueba de ingeniero que se muestra en la sección "Guía de
-prueba" de la landing; no la escribimos aquí porque las bases no permiten contraseñas en el repositorio (art. 7.5). Desde
-el APK se llega al panel tocando el ícono de persona y luego "¿Eres ingeniero? Entra al panel de ingeniero".
+Para correrla en local se necesita Node 22 o superior. Desde `frontend/`, sin crear ningún `.env`:
 
-El caso de uso principal es el de después de un sismo. Se abre la app, se toca **DESPUÉS** y se elige una zona de ejemplo
-(por ejemplo Villa El Salvador) o se activa el GPS. Luego se sube una foto de un muro o una fachada con grietas, o se
-toca la muestra "Grieta en X", y se continúa. La app hace seis preguntas de seguridad (gas, personas dentro, muros
-inclinados, grietas en X, puertas trabadas y objetos que pueden caer) y, al tocar **Obtener dictamen IA inmediato**, en
-unos 10 a 20 segundos aparece el resultado: un semáforo como "NO INGRESAR — RIESGO SEVERO", lo que vio la IA, por qué
-eligió ese nivel, las normas citadas, la prioridad de 0 a 100 con sus motivos y qué hacer ahora. Ese mismo caso aparece
-al instante arriba de la cola del panel del ingeniero, donde se abre, se confirma o se corrige el nivel, se escribe una
-nota y se valida. Si el ciudadano usó una cuenta, ve esa revisión en "Mis reportes".
+```powershell
+npm install
+npm run dev
+```
+
+La app abre en http://localhost:5173, el panel del ingeniero en http://localhost:5173/panel y la presentación en
+http://localhost:5173/demo.
+
+**Modo demo.** Si Supabase no está configurado, la app trabaja sola. Trae cinco casos con fotos reales y el análisis que
+la IA dio a cada una, guardado en [frontend/src/ejemplos.json](frontend/src/ejemplos.json). La prioridad y sus motivos se
+calculan en el momento con las respuestas de quien prueba. Los casos se guardan solo en ese navegador y el panel no pide
+contraseña; "Reiniciar demo" vuelve al estado inicial. Es una demostración: ningún ingeniero real recibe los casos.
+
+El recorrido principal es el de después de un sismo:
+
+1. En la app se elige "Grieta en X" en **Prueba con un caso real**.
+2. Se revisan las seis preguntas de seguridad (gas, personas dentro, muros inclinados, grietas en X, puertas trabadas y
+   objetos por caer) y se toca **Obtener resultado**. Aparecen el semáforo, lo que vio la IA, por qué eligió ese nivel,
+   las normas y la prioridad de 0 a 100 con cada motivo.
+3. **Revisar este caso como ingeniero** abre ese caso en el panel. Se confirma o corrige el nivel, se escribe una nota y
+   se valida.
+4. **Ver la respuesta como ciudadano** muestra la revisión en "Mis reportes".
+5. **Informe PDF** abre la impresión del navegador para guardar el informe del caso.
+
+También se puede subir una foto propia. Esa sí se envía al backend y a un proveedor de IA (Groq o Google Gemini), así que
+no conviene usar fotos con personas ni documentos. Con `npm run dev` hace falta tener el backend encendido (más abajo).
+Si el servidor no responde, los casos de ejemplo siguen funcionando.
 
 El modo **ANTES** funciona igual, pero con tres fotos guiadas de la casa (más fotos extra si el ciudadano quiere) y una
 ficha para el ingeniero: pisos, antigüedad, quién la construyó, ampliaciones sin ingeniero, tipo de ladrillo y si el
 suelo es arenoso, de relleno o en ladera. Si la familia tiene planos, puede subir hasta tres imágenes de ellos; esas
 las ve solo el ingeniero, no la IA. El resultado es una vulnerabilidad baja, media o alta con un plan de acción y su
 costo relativo. La app también trae ayudas de emergencia que no usan IA: un modo pánico con silbato de 3 kHz, linterna y guía, un detector de
-vibración con el acelerómetro, mapa de puntos de reunión y un aviso "Estoy a salvo" por WhatsApp o SMS.
+vibración con el acelerómetro, puntos de reunión de ejemplo y un aviso "Estoy a salvo" por WhatsApp o SMS.
 
-Para correrlo en local se necesita Python 3.13 y Node 22 o superior. El backend se levanta desde `backend/`, después de
-crear `backend/.env` a partir de `backend/.env.example`:
+**Versión completa** (cuentas, base de datos y análisis en vivo). El backend necesita Python 3.13 y se levanta desde
+`backend/`, después de crear `backend/.env` a partir de `backend/.env.example`:
 
 ```powershell
 python -m venv .venv
@@ -69,17 +84,15 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn main:app --reload
 ```
 
-El frontend se levanta desde `frontend/`, con `frontend/.env` creado a partir de `frontend/.env.example`:
+El frontend usa Supabase cuando existe `frontend/.env`, creado a partir de `frontend/.env.example`. En ese caso el panel
+pide una cuenta de ingeniero.
 
-```powershell
-npm install
-npm run dev
-```
+Para probar la cámara en el celular conviene usar `npm run build` y `npm run preview`, porque con `npm run dev` la
+página se recarga al abrir la cámara. El APK se genera con `npm run build:apk` y luego `cd android; .\gradlew.bat assembleDebug` (requiere JDK 21 y Android SDK).
+Las reglas de prioridad del navegador se comprueban con `npm test`.
 
-La app queda en http://localhost:5173 y el panel en http://localhost:5173/panel. Para probar la cámara en el celular
-conviene usar `npm run build` y `npm run preview`, porque con `npm run dev` la página se recarga al abrir la cámara. El
-APK se genera con `npm run build:apk` y luego `cd android; .\gradlew.bat assembleDebug` (requiere JDK 21 y Android SDK).
-El contrato de la API está en [docs/api.md](docs/api.md) y el esquema de la base de datos en
+La web se publica en Render desde `main`: la app con `npm run build:web` (publica `dist`) y la landing con
+`npm run build:landing` (publica `dist-landing`). El contrato de la API está en [docs/api.md](docs/api.md) y el esquema de la base de datos en
 [docs/supabase.sql](docs/supabase.sql).
 
 ## 3. Uso de IA
@@ -127,7 +140,8 @@ fallando, responde el modelo de respaldo. Las normas que no existen en el catál
 una norma inventada. Hay reglas que la IA no puede saltarse: si el ciudadano reporta un elemento inclinado el daño nunca
 es "leve", y una casa de adobe de dos o más pisos nunca tiene vulnerabilidad "baja". La prioridad de 0 a 100 tampoco la
 decide la IA: la calcula una fórmula fija en [backend/agentes.py](backend/agentes.py) que suma puntos por el nivel, las
-personas dentro, el gas, la inclinación, el adobe o la autoconstrucción, y guarda cada motivo para mostrarlo.
+personas dentro, el gas, la inclinación, las grietas en X, los objetos por caer, el adobe o la autoconstrucción, y guarda
+cada motivo para mostrarlo. El modo demo usa la misma fórmula en [frontend/src/evaluacion.js](frontend/src/evaluacion.js).
 
 El ciudadano ve el semáforo, lo que vio la IA, por qué, las normas citadas, qué hacer ahora y qué modelo respondió, con
 el aviso de que es un resultado preliminar que no reemplaza la inspección. La decisión final es del ingeniero: el caso
@@ -141,14 +155,14 @@ orientativos escritos por nosotros: antes de un piloto real hay que reemplazarlo
 
 ## 4. Viabilidad
 
-Hoy la demo corre completa en planes gratuitos de Groq, Gemini, Supabase, Render y Netlify, así que cuesta US$ 0. A
+Hoy la demo corre completa en planes gratuitos de Groq, Gemini, Supabase y Render, así que cuesta US$ 0. A
 escala, el costo variable son las dos llamadas de IA por caso, que con un modelo económico como Gemini Flash Lite o Groq
 suman unos pocos miles de tokens: por precios públicos de lista estimamos menos de un centavo de dólar por caso. Lo fijo
 es la infraestructura en planes pagos básicos (base de datos, backend y hosting), unos US$ 35 a 50 al mes. Una semana
 crítica de 10 000 casos después de un sismo costaría alrededor de US$ 100 o menos en IA, más la infraestructura. Las
 fotos se guardan reducidas, como máximo a 1568 píxeles, para que el almacenamiento no crezca sin control.
 
-La solución tiene límites claros. Es un triaje preliminar, no un dictamen: una foto no muestra el acero interno ni el
+La solución tiene límites claros. Es una evaluación preliminar, no un dictamen: una foto no muestra el acero interno ni el
 suelo. El plan gratis de Groq atiende pocos casos por minuto, y el límite de 10 reportes cada 10 minutos por IP vive en la
 memoria de un solo servidor. Las zonas de suelo (factor S) y los puntos de reunión de la app son datos de ejemplo para
 algunos distritos de Lima, no el mapa oficial de microzonificación ni la lista oficial de INDECI.
@@ -168,6 +182,11 @@ artículo y medir el acuerdo entre la IA y los ingenieros con casos reales.
 | Mapas de OpenStreetMap | © colaboradores de OpenStreetMap (ODbL) | Sí |
 | Catálogo de sismos del USGS (API FDSN), usado en la landing | Datos públicos del Servicio Geológico de EE. UU. (dominio público) | Sí |
 | Cifras de la landing | GRADE para ADI Perú (2024), INDECI vía Andina y Norma E.030; cada cifra enlaza su fuente | Sí |
+| Fotos `grieta-x.jpg` (recortadas) | [Gobierno de la Ciudad de Nuevo Taipéi, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E4%B8%AD%E5%92%8C%E9%80%A3%E5%9F%8E%E8%B7%AF222%E5%B7%B76%E5%BC%842-10%E8%99%9F%EF%BC%8C34%E5%B9%B4%E5%B1%8B%E9%BD%A1%E3%80%81%E5%9C%B0%E4%B8%8A4%E5%B1%A4%E5%BB%BA%E7%AF%89%E7%89%A9%EF%BC%8C%E5%9B%A0%E5%89%AA%E5%8A%9B%E7%89%86%E5%8F%8A2%E6%94%AF%E6%A8%93%E6%A2%AF%E9%96%93%E6%9F%B1%E5%8F%97%E6%90%8D%EF%BC%8C%E6%96%B0%E5%8C%97%E5%B8%82%E6%94%BF%E5%BA%9C%E6%8E%A1%E5%8F%96%E9%A0%90%E9%98%B2%E6%80%A7%E7%96%8F%E6%95%A3%E4%BD%8F%E6%88%B6%EF%BC%8C%E7%9B%AE%E5%89%8D%E6%9C%8912%E6%88%B6%E8%A2%AB%E5%AE%89%E7%BD%AE.jpg), Attribution | Sí |
+| Fotos `pisco.jpg` (recortadas) | [Martin St-Amant, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:38_-_Tremblement_de_terre_-_Ao%C3%BBt_2007.JPG), CC BY-SA 3.0 | Sí |
+| Fotos `callao.jpg` (recortadas) | [Zyxo123, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vivienda_da%C3%B1ada_por_sismo_en_el_Callao_de_junio_de_2025.jpg), CC0 | Sí |
+| Fotos `lima-fachada.jpg, lima-muro.jpg, lima-techo.jpg` (recortadas) | [Dianasalazarr, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Casa_del_AAHH_Medalla_Milagrosa.jpg), CC0 | Sí |
+| Fotos `lamas-fachada.jpg, lamas-muro.jpg, lamas-techo.jpg` (recortadas) | [Pitxiquin, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Casa_de_tova_a_Lamas,_San_Mart%C3%ADn.jpg), CC BY-SA 4.0. El techo sale de [otra foto suya](https://commons.wikimedia.org/wiki/File:Casa_de_tova_a_Lamas,_San_Mart%C3%ADn02.jpg) | Sí |
 | Zonas de suelo y puntos de reunión de la app ciudadano | Datos de ejemplo escritos por el equipo a partir de la Norma E.030 y referencias públicas de INDECI (ver sección 4) | No |
 | Ensayo del equipo (demo de práctica) | Propio. Sirvió para practicar el stack; el código de este repo se escribió el 5 de diciembre | Sí |
 | Script de grabación del video (Playwright + ffmpeg) | Propio, fuera de este repo; no forma parte de la solución | Sí |
