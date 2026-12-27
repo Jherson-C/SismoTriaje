@@ -211,6 +211,7 @@ def analizar(
     respuestas: str = Form("{}", max_length=500),
     lat: float | None = Form(None),
     lng: float | None = Form(None),
+    guardar_caso: bool = Form(True),  # la demo manda false: las fotos del visitante no se guardan
     proveedor: FallbackProvider = Depends(get_proveedor),
     guardar=Depends(get_guardar),
     usuario_id: str | None = Depends(usuario_actual),
@@ -269,7 +270,7 @@ def analizar(
         "usuario_id": usuario_id,  # None = reporte sin cuenta
     }
     try:
-        caso_id = guardar(imagenes, fila, img_planos)
+        caso_id = guardar(imagenes, fila, img_planos) if guardar_caso else None
     except Exception:  # el ciudadano igual recibe su resultado aunque falle el guardado
         log.exception("No se pudo guardar el reporte")
         caso_id = None

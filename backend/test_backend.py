@@ -216,6 +216,12 @@ def test_si_falla_el_guardado_igual_responde(cliente):
     assert r.status_code == 200 and r.json()["guardado"] is False
 
 
+def test_la_demo_no_guarda_nada(cliente):
+    usar_ia(DESC_OK, CLS_DESPUES)
+    r = enviar(cliente, guardar_caso="false")
+    assert r.status_code == 200 and r.json()["guardado"] is False and not cliente.guardados
+
+
 def test_reporte_sin_cuenta_queda_anonimo(cliente):
     usar_ia(DESC_OK, CLS_DESPUES)
     assert enviar(cliente).status_code == 200

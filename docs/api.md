@@ -12,6 +12,7 @@ Funciona sin cuenta. El backend limita a 10 reportes cada 10 min por IP (respond
 | `tipo_estructura` | `adobe`, `albanileria`, `concreto`, `otro`, `no_se` (por defecto) |
 | `respuestas` | JSON en texto, según el modo (abajo). Lo que falte vale `no_se` |
 | `lat`, `lng` | Opcionales. El backend los redondea a ~100 m |
+| `guardar_caso` | Opcional, por defecto `true`. Con `false` solo analiza: no guarda fotos ni caso (lo usa la demo) |
 | Cabecera `Authorization` | Opcional: `Bearer <token de Supabase>` si el ciudadano inició sesión. El caso queda en "Mis reportes". Sin ella el reporte es anónimo |
 
 Respuestas de **DESPUÉS** (`si` / `no` / `no_se`):

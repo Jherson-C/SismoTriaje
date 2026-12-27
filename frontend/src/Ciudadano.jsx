@@ -263,6 +263,7 @@ async function analizarEnServidor({ modo, fotos, planos = [], respuestas, tipoEs
   for (const [i, plano] of planos.entries()) datos.append('planos', await aJpeg(plano, 2400), `plano-${i}.jpg`);
   datos.append('tipo_estructura', tipoEstructura);
   datos.append('respuestas', JSON.stringify(respuestas));
+  if (DEMO) datos.append('guardar_caso', 'false');
   if (coords) {
     datos.append('lat', String(coords.lat));
     datos.append('lng', String(coords.lng));
