@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { esIngeniero, supabase, useSesion } from "./supabase.js";
+import { DEMO, esIngeniero, supabase, useSesion } from "./supabase.js";
+import { leerCasos, reiniciarDemo, ULTIMO_EJEMPLO, revisarCaso } from "./demo.js";
 import { useOfflineIngeniero } from "./offlineSync.js";
 import LogoSismo from "./LogoSismo.jsx";
 
@@ -9,7 +10,7 @@ import LogoSismo from "./LogoSismo.jsx";
 // CONFIGURACIÓN
 // ==========================================
 
-// Cuenta de prueba para el jurado: viene de frontend/.env, nunca escrita en el código
+// Cuenta de prueba: viene de frontend/.env, nunca escrita en el código
 const DEMO_USUARIO = import.meta.env.VITE_DEMO_USUARIO || "";
 const DEMO_CLAVE = import.meta.env.VITE_DEMO_CLAVE || "";
 
@@ -44,6 +45,8 @@ const PREGUNTAS = {
   inclinacion: "¿Muro, columna o techo inclinado o hundido?",
   puertas: "¿Puertas o ventanas se traban?",
   gas: "¿Huele a gas o hay cables caídos?",
+  grietas_x: "¿Grietas diagonales, en X o en escalera?",
+  objetos: "¿Parapetos, vidrios o ladrillos por caer?",
   pisos: "Pisos",
   antiguedad: "Antigüedad (años)",
   construyo: "¿Quién construyó?",
@@ -186,7 +189,7 @@ function VistaLoginIngeniero() {
                   Entrar con la cuenta de prueba
                 </button>
                 <p className="text-[11px] text-slate-500 mt-2 text-center">
-                  Cuenta de prueba para el jurado: <span className="font-mono">{DEMO_USUARIO}</span>
+                  Cuenta de prueba: <span className="font-mono">{DEMO_USUARIO}</span>
                 </p>
               </div>
             )}
@@ -206,6 +209,13 @@ function useReportes(usuarioId) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (DEMO) {
+      const traer = () => setReportes(leerCasos());
+      traer();
+      setCargando(false);
+      window.addEventListener("storage", traer); // casos enviados desde otra pestaña
+      return () => window.removeEventListener("storage", traer);
+    }
     if (!usuarioId) return;
     let vigente = true;
 
@@ -387,6 +397,13 @@ function Seccion({ titulo, children }) {
   );
 }
 
+// El bucket es privado: enlaces firmados que vencen en 1 hora. En la demo la ruta ya es la foto.
+async function enlaces(rutas) {
+  if (DEMO) return rutas;
+  const { data } = await supabase.storage.from("fotos").createSignedUrls(rutas, 3600);
+  return (data || []).map((f) => f.signedUrl).filter(Boolean);
+}
+
 function DetalleCaso({ caso, onGuardado, encolarAccion }) {
   const detalle = caso.detalle || {};
   const [fotos, setFotos] = useState(null); // null = cargando
@@ -395,25 +412,24 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
-  // El bucket es privado: enlaces firmados que vencen en 1 hora
   useEffect(() => {
-    supabase.storage
-      .from("fotos")
-      .createSignedUrls(caso.fotos, 3600)
-      .then(({ data }) => setFotos((data || []).map((f) => f.signedUrl).filter(Boolean)));
+    enlaces(caso.fotos).then(setFotos);
   }, [caso.fotos]);
 
   const [planos, setPlanos] = useState([]);
   useEffect(() => {
     if (!caso.planos?.length) return setPlanos([]);
-    supabase.storage
-      .from("fotos")
-      .createSignedUrls(caso.planos, 3600)
-      .then(({ data }) => setPlanos((data || []).map((f) => f.signedUrl).filter(Boolean)));
+    enlaces(caso.planos).then(setPlanos);
   }, [caso.planos]);
 
   const validar = async () => {
     const cambios = { estado: "revisado", nivel_ingeniero: nivel, nota: nota.trim() || null };
+    if (DEMO) {
+      const fila = revisarCaso(caso.id, cambios);
+      if (fila) onGuardado(fila);
+      else setError("Este navegador no tiene espacio para guardar la revisión.");
+      return;
+    }
     if (!navigator.onLine) {
       // Sin red (zona del sismo): se guarda en la cola y se envía al volver la conexión
       encolarAccion({ tipo: "VALIDAR_REPORTE", incidenciaId: caso.id, payload: cambios });
@@ -440,7 +456,7 @@ function DetalleCaso({ caso, onGuardado, encolarAccion }) {
           <span className="text-xs font-mono text-amber-300">
             #{caso.id} · {caso.modo === "antes" ? "ANTES del sismo" : "DESPUÉS del sismo"} · {hace(caso.creado_en)}
           </span>
-          <h3 className="text-xl font-bold">{ESTRUCTURAS[caso.tipo_estructura] || caso.tipo_estructura}</h3>
+          <h3 className="text-xl font-bold">{caso.tipo_estructura === "no_se" ? "Material sin indicar" : ESTRUCTURAS[caso.tipo_estructura]}</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Etiqueta clase={ESTILOS_NIVEL[caso.nivel]}>IA: {etiquetaNivel(caso.modo, caso.nivel)}</Etiqueta>
@@ -645,7 +661,11 @@ export default function Panel() {
   const { reportes, cargando, error, reemplazar } = useReportes(ingeniero ? sesion.user.id : null);
   const [modo, setModo] = useState("todos");
   const [estado, setEstado] = useState("pendiente");
-  const [casoIdSeleccionado, setCasoIdSeleccionado] = useState(null);
+  // /panel?caso=105 abre ese caso (enlace desde el resultado del ciudadano)
+  const [casoIdSeleccionado, setCasoIdSeleccionado] = useState(
+    () => Number(new URLSearchParams(window.location.search).get("caso")) || null
+  );
+  const [recienRevisado, setRecienRevisado] = useState(null);
 
   const cola = useMemo(
     () =>
@@ -657,13 +677,18 @@ export default function Panel() {
   const casoActivo = cola.find((r) => r.id === casoIdSeleccionado) || cola[0] || null;
   const { enLinea, pendientes, sincronizando, encolarAccion } = useOfflineIngeniero(ingeniero ? supabase : null);
 
-  if (sesion === undefined) {
+  const alGuardar = (fila) => {
+    reemplazar(fila);
+    setRecienRevisado(fila.id);
+  };
+
+  if (!DEMO && sesion === undefined) {
     return <main className="min-h-dvh bg-stone-50" />;
   }
-  if (!sesion) {
+  if (!DEMO && !sesion) {
     return <VistaLoginIngeniero />;
   }
-  if (!ingeniero) {
+  if (!DEMO && !ingeniero) {
     // Una cuenta de ciudadano no entra al panel (RLS tampoco le dejaría ver casos ajenos)
     return (
       <main className="min-h-dvh bg-stone-50 flex items-center justify-center p-4">
@@ -700,19 +725,40 @@ export default function Panel() {
           <span className="hidden sm:inline text-sm text-amber-300">· Panel de ingeniero</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden md:inline text-sm text-slate-300">{sesion.user.email}</span>
+          {!DEMO && <span className="hidden md:inline text-sm text-slate-300">{sesion.user.email}</span>}
           <a href="/" className="text-sm text-slate-300 hover:text-white">Ir a la app</a>
           <button
             type="button"
-            onClick={() => supabase.auth.signOut()}
+            onClick={() => {
+              if (!DEMO) return supabase.auth.signOut();
+              if (window.confirm("¿Borrar los casos que probaste y volver a los ejemplos iniciales?")) {
+                reiniciarDemo();
+                window.location.assign("/panel");
+              }
+            }}
             className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-amber-300 cursor-pointer"
           >
-            Cerrar sesión
+            {DEMO ? "Reiniciar demo" : "Cerrar sesión"}
           </button>
         </div>
       </header>
 
+      {DEMO && (
+        <p className="mx-4 mt-4 text-sm text-slate-600">
+          Demostración: los casos se guardan solo en este navegador. Las ubicaciones son referenciales.
+        </p>
+      )}
+
       <Resumen reportes={reportes} />
+
+      {recienRevisado && (
+        <div role="status" className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 ring-1 ring-emerald-200 p-3.5 text-sm text-emerald-900">
+          <span>Caso #{recienRevisado} revisado. El ciudadano ya puede ver tu dictamen.</span>
+          {DEMO && recienRevisado > ULTIMO_EJEMPLO && (
+            <a href="/?ver=reportes" className="font-semibold underline">Ver la respuesta como ciudadano</a>
+          )}
+        </div>
+      )}
 
       {(!enLinea || pendientes.length > 0) && (
         <p className="mx-4 mt-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-3.5 text-sm text-amber-900">
@@ -738,7 +784,7 @@ export default function Panel() {
         <section className="lg:col-span-7 space-y-4">
           <MapaIncidencias cola={cola} casoActivo={casoActivo} onSeleccionar={setCasoIdSeleccionado} />
           {casoActivo ? (
-            <DetalleCaso key={casoActivo.id} caso={casoActivo} onGuardado={reemplazar} encolarAccion={encolarAccion} />
+            <DetalleCaso key={casoActivo.id} caso={casoActivo} onGuardado={alGuardar} encolarAccion={encolarAccion} />
           ) : (
             <div className="rounded-3xl border border-stone-200 bg-white p-5 text-sm text-slate-500 shadow-sm">
               Selecciona un caso de la cola.

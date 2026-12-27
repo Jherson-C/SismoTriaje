@@ -1,36 +1,4 @@
-/**
- * ============================================================================
- * PROYECTO: SismoTriaje · App Ciudadano (ConstruThon 2026 · Equipo CT-097)
- * ============================================================================
- * ARQUITECTURA MODULAR (Organizada lógicamente por carpetas dentro de App.jsx
- * para compatibilidad de compilación en un solo archivo):
- *
- *  ├── src/data/
- *  │    ├── seismicZones.js        -> Microzonificación CISMID / RNE E.030 y Puntos Seguros
- *  │    ├── technicalSamples.js    -> Muestras técnicas SVG y anotaciones Explainable AI
- *  │    └── initialReports.js      -> Expedientes de demostración inicial
- *  ├── src/services/
- *  │    ├── geminiVisionService.js -> Análisis multimodal real con Gemini 3 Flash
- *  │    ├── structuralEngine.js    -> Motor de cálculo RNE E.070 / E.060 / E.030 / ATC-20
- *  │    └── reportExporter.js      -> Generación y descarga de ficha técnica .txt
- *  ├── src/hooks/
- *  │    ├── useRescueWhistle.js    -> Generador acústico 3.15 kHz (Web Audio API)
- *  │    └── useSeismicSensor.js    -> Acelerómetro (DeviceMotion) + Notificaciones Lockscreen
- *  ├── src/components/shared/
- *  │    ├── ExplainablePhotoViewer -> Visor fotográfico con bounding boxes normativos
- *  │    ├── SafeEvacuationMapCard  -> Mapa táctico de evacuación INDECI / Tsunami
- *  │    ├── ReviewTimeline         -> Línea de tiempo de revisión del Ingeniero CIP
- *  │    ├── DeterministicQRCode    -> Código QR vectorial para ficha de inspección
- *  │    ├── TactileToggleRow       -> Interruptor SÍ/NO de accesibilidad táctil
- *  │    └── GuidedSlotCard         -> Tarjeta de captura fotográfica guiada (ANTES)
- *  ├── src/components/modals/
- *  │    ├── PanicModeOverlay       -> Pantalla de supervivencia DURANTE el sismo
- *  │    ├── LocationConsentModal   -> Solicitud explícita de permiso GPS
- *  │    ├── TechnicalQRModal       -> Vista previa de Ficha Oficial QR / PDF
- *  │    └── QuickSafetyModal       -> Aviso familiar rápido ("Estoy a salvo")
- *  └── src/App.jsx                 -> Componente raíz y navegación móvil
- * ============================================================================
- */
+// App del ciudadano: evaluación ANTES y DESPUÉS de un sismo, modo pánico, reportes y emergencia.
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -44,13 +12,11 @@ import {
   CheckCircle2,
   Building2,
   ClipboardList,
-  Sparkles,
   FileText,
   Home,
   ChevronRight,
   ChevronDown,
   ChevronUp,
-  Layers,
   MapPin,
   CheckSquare,
   Square,
@@ -60,19 +26,15 @@ import {
   Send,
   Activity,
   Navigation,
-  QrCode,
   Download,
   Share2,
   HeartHandshake,
-  Printer,
   X,
   MessageCircle,
   Lock,
   UserCheck,
   BrainCircuit,
-  FileCheck2,
   Loader2,
-  FastForward,
   ScanSearch,
   Compass,
   ExternalLink,
@@ -85,7 +47,10 @@ import {
   Play
 } from 'lucide-react';
 import { API_URL } from './comun.jsx';
-import { cabeceraSesion, supabase } from './supabase.js';
+import { cabeceraSesion, DEMO, supabase } from './supabase.js';
+import { analizarEjemplo, CLAVE_REPORTES, ejemploDeFotos, EJEMPLOS, guardarCaso, leerCasos } from './demo.js';
+import { aRespuestas } from './evaluacion.js';
+import { useInforme } from './Informe.jsx';
 import LogoSismo from './LogoSismo.jsx';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import CuentaCiudadano from './CuentaCiudadano.jsx';
@@ -115,8 +80,6 @@ const SOIL_ZONES = [
         distance: '240 m',
         walkTime: '3 min a pie',
         elevation: '124 m.s.n.m.',
-        rx: 265,
-        ry: 52,
         coords: { lat: -12.0578, lng: -77.0499 }
       },
       {
@@ -126,8 +89,6 @@ const SOIL_ZONES = [
         distance: '380 m',
         walkTime: '5 min a pie',
         elevation: '122 m.s.n.m.',
-        rx: 92,
-        ry: 138,
         coords: { lat: -12.0621, lng: -77.0542 }
       }
     ]
@@ -150,8 +111,6 @@ const SOIL_ZONES = [
         distance: '190 m',
         walkTime: '2 min a pie',
         elevation: '165 m.s.n.m.',
-        rx: 272,
-        ry: 64,
         coords: { lat: -12.2124, lng: -76.9355 }
       },
       {
@@ -161,8 +120,6 @@ const SOIL_ZONES = [
         distance: '520 m',
         walkTime: '7 min a pie',
         elevation: '168 m.s.n.m.',
-        rx: 88,
-        ry: 48,
         coords: { lat: -12.2095, lng: -76.9402 }
       }
     ]
@@ -185,8 +142,6 @@ const SOIL_ZONES = [
         distance: '210 m',
         walkTime: '3 min a pie',
         elevation: '+18 m sobre nivel del mar',
-        rx: 268,
-        ry: 50,
         coords: { lat: -12.0708, lng: -77.1618 }
       },
       {
@@ -196,8 +151,6 @@ const SOIL_ZONES = [
         distance: '430 m',
         walkTime: '6 min a pie',
         elevation: '+16 m sobre nivel del mar',
-        rx: 284,
-        ry: 132,
         coords: { lat: -12.0692, lng: -77.1601 }
       }
     ]
@@ -220,8 +173,6 @@ const SOIL_ZONES = [
         distance: '260 m',
         walkTime: '4 min (descenso)',
         elevation: '245 m.s.n.m.',
-        rx: 256,
-        ry: 135,
         coords: { lat: -11.9839, lng: -77.0024 }
       },
       {
@@ -231,8 +182,6 @@ const SOIL_ZONES = [
         distance: '610 m',
         walkTime: '8 min a pie',
         elevation: '238 m.s.n.m.',
-        rx: 95,
-        ry: 56,
         coords: { lat: -11.9862, lng: -77.0051 }
       }
     ]
@@ -267,208 +216,6 @@ function zonaCercana(lat, lng) {
 }
 
 /* ============================================================================
- * 📁 CARPETA: src/data/technicalSamples.js
- * Propósito: Ilustraciones técnicas en SVG embebido para pruebas sin cámara y
- * coordenadas normalizadas de detección visual (Explainable AI).
- * ============================================================================ */
-
-const TECHNICAL_SVGS = {
-  post_diagonal_x:
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
-        <rect width="400" height="260" fill="#e2e8f0"/>
-        <rect x="25" y="20" width="35" height="220" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
-        <rect x="340" y="20" width="35" height="220" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
-        <rect x="25" y="20" width="350" height="28" fill="#64748b" stroke="#334155" stroke-width="2"/>
-        <rect x="60" y="48" width="280" height="192" fill="#cbd5e1"/>
-        <path d="M68 58 L135 110 L195 148 L268 195 L332 232" fill="none" stroke="#991b1b" stroke-width="6" stroke-linecap="round"/>
-        <path d="M332 58 L260 112 L198 148 L128 196 L68 232" fill="none" stroke="#991b1b" stroke-width="6" stroke-linecap="round"/>
-        <polygon points="182,135 215,142 204,168 175,158" fill="#450a0a"/>
-        <rect x="14" y="12" width="192" height="24" rx="4" fill="#7f1d1d"/>
-        <text x="22" y="28" fill="#ffffff" font-family="monospace" font-size="11" font-weight="bold">MUESTRA: GRIETA DIAGONAL X</text>
-      </svg>
-    `),
-  post_short_column:
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
-        <rect width="400" height="260" fill="#f1f5f9"/>
-        <rect x="165" y="15" width="70" height="230" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
-        <rect x="20" y="95" width="145" height="150" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
-        <rect x="235" y="95" width="145" height="150" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
-        <rect x="20" y="25" width="145" height="70" fill="#bae6fd" opacity="0.65" stroke="#0284c7" stroke-width="2"/>
-        <rect x="235" y="25" width="145" height="70" fill="#bae6fd" opacity="0.65" stroke="#0284c7" stroke-width="2"/>
-        <path d="M165 38 L235 84 M235 38 L165 84" stroke="#b91c1c" stroke-width="5.5" stroke-linecap="round"/>
-        <rect x="14" y="12" width="188" height="24" rx="4" fill="#9a3412"/>
-        <text x="22" y="28" fill="#ffffff" font-family="monospace" font-size="11" font-weight="bold">MUESTRA: COLUMNA CORTA</text>
-      </svg>
-    `),
-  post_hairline:
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
-        <rect width="400" height="260" fill="#f8fafc"/>
-        <rect x="30" y="20" width="340" height="220" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-        <path d="M120 35 L123 95 L119 155 L122 215" fill="none" stroke="#475569" stroke-width="1.5"/>
-        <rect x="14" y="12" width="194" height="24" rx="4" fill="#166534"/>
-        <text x="22" y="28" fill="#ffffff" font-family="monospace" font-size="11" font-weight="bold">MUESTRA: FISURA TARRAJEO</text>
-      </svg>
-    `),
-  pre_facade:
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
-        <rect width="400" height="240" fill="#e0f2fe"/>
-        <rect x="0" y="205" width="400" height="35" fill="#94a3b8"/>
-        <rect x="85" y="130" width="230" height="75" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
-        <rect x="70" y="65" width="260" height="65" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
-        <rect x="85" y="30" width="140" height="35" fill="#fca5a5" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5 3"/>
-        <text x="95" y="52" fill="#7f1d1d" font-family="sans-serif" font-size="10" font-weight="bold">3er Piso sin columna</text>
-        <rect x="14" y="10" width="165" height="22" rx="4" fill="#0f172a"/>
-        <text x="22" y="25" fill="#ffffff" font-family="monospace" font-size="10" font-weight="bold">1. FACHADA FRONTAL</text>
-      </svg>
-    `),
-  pre_wall:
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
-        <rect width="400" height="240" fill="#f1f5f9"/>
-        <rect x="45" y="35" width="310" height="175" fill="#fed7aa" stroke="#c2410c" stroke-width="2"/>
-        <g fill="#fb923c" stroke="#9a3412" stroke-width="1">
-          <rect x="65" y="55" width="55" height="26" rx="2"/>
-          <rect x="130" y="55" width="55" height="26" rx="2"/>
-          <rect x="195" y="55" width="55" height="26" rx="2"/>
-          <rect x="260" y="55" width="55" height="26" rx="2"/>
-        </g>
-        <text x="65" y="152" fill="#7c2d12" font-family="sans-serif" font-size="12" font-weight="bold">Ladrillo Pandereta en muro portante</text>
-        <rect x="14" y="10" width="180" height="22" rx="4" fill="#0f172a"/>
-        <text x="22" y="25" fill="#ffffff" font-family="monospace" font-size="10" font-weight="bold">2. MUROS Y COLUMNAS</text>
-      </svg>
-    `),
-  pre_roof:
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
-        <rect width="400" height="240" fill="#e2e8f0"/>
-        <rect x="30" y="30" width="340" height="180" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
-        <ellipse cx="210" cy="125" rx="52" ry="26" fill="#92400e" opacity="0.35"/>
-        <line x1="175" y1="125" x2="245" y2="125" stroke="#7f1d1d" stroke-width="3"/>
-        <text x="155" y="162" fill="#7f1d1d" font-family="sans-serif" font-size="11" font-weight="bold">Humedad y acero expuesto</text>
-        <rect x="14" y="10" width="185" height="22" rx="4" fill="#0f172a"/>
-        <text x="22" y="25" fill="#ffffff" font-family="monospace" font-size="10" font-weight="bold">3. TECHO / LOSA ALIGERADA</text>
-      </svg>
-    `)
-};
-
-const EXPLAINABLE_AI_ANNOTATIONS = {
-  diagonal_x: [
-    {
-      id: 'det-x1',
-      x: 15,
-      y: 21,
-      w: 70,
-      h: 67,
-      severity: 'ROJO',
-      label: 'Grieta Diagonal en X (Corte)',
-      norm: 'RNE E.070 Art. 19 · Confianza 96.4%'
-    },
-    {
-      id: 'det-x2',
-      x: 42,
-      y: 44,
-      w: 16,
-      h: 22,
-      severity: 'ROJO',
-      label: 'Nudo Triturado',
-      norm: 'Pérdida rigidez lateral'
-    }
-  ],
-  short_column: [
-    {
-      id: 'det-sc1',
-      x: 38,
-      y: 10,
-      w: 24,
-      h: 34,
-      severity: 'ROJO',
-      label: 'Falla Frágil Columna Corta',
-      norm: 'RNE E.030 Art. 14 · Confianza 94.8%'
-    },
-    {
-      id: 'det-sc2',
-      x: 6,
-      y: 36,
-      w: 32,
-      h: 52,
-      severity: 'AMBAR',
-      label: 'Alféizar Rígido Confinante',
-      norm: 'Restricción lateral'
-    }
-  ],
-  hairline: [
-    {
-      id: 'det-hl1',
-      x: 26,
-      y: 12,
-      w: 12,
-      h: 72,
-      severity: 'VERDE',
-      label: 'Fisura Capilar Tarrajeo (<0.5mm)',
-      norm: 'Acabado superficial · Confianza 91.2%'
-    }
-  ],
-  custom: [
-    {
-      id: 'det-cu1',
-      x: 22,
-      y: 18,
-      w: 56,
-      h: 62,
-      severity: 'AMBAR',
-      label: 'Discontinuidad Muro-Columna',
-      norm: 'RNE E.070 · Confianza 88.5%'
-    }
-  ],
-  pre_facade: [
-    {
-      id: 'det-pf1',
-      x: 18,
-      y: 10,
-      w: 44,
-      h: 26,
-      severity: 'AMBAR',
-      label: 'Parapeto / 3er Nivel sin Arriostre',
-      norm: 'RNE E.070 Cap. 9 · Pre-detección'
-    }
-  ],
-  pre_wall: [
-    {
-      id: 'det-pw1',
-      x: 12,
-      y: 14,
-      w: 76,
-      h: 64,
-      severity: 'ROJO',
-      label: 'Muro Portante Ladrillo Pandereta',
-      norm: 'Prohibido Art. 5.3 RNE E.070'
-    }
-  ],
-  pre_roof: [
-    {
-      id: 'det-pr1',
-      x: 32,
-      y: 38,
-      w: 38,
-      h: 32,
-      severity: 'AMBAR',
-      label: 'Humedad y Carbonatación en Vigueta',
-      norm: 'Riesgo corrosión RNE E.060'
-    }
-  ]
-};
-
-/* ============================================================================
  * 📁 src/services/analisisService.js
  * Propósito: Envía fotos y respuestas al backend (POST /analizar). Allí corren
  * los dos agentes de IA, el catálogo fijo de normas y la fórmula de prioridad,
@@ -476,7 +223,7 @@ const EXPLAINABLE_AI_ANNOTATIONS = {
  * vive en el navegador.
  * ============================================================================ */
 
-// El backend solo acepta imágenes reales: todo (fotos y muestras SVG) se pasa a JPEG con un canvas
+// Todas las fotos se pasan a JPEG con un canvas antes de enviarlas
 function aJpeg(dataUrl, ladoMax = 1600) {
   return new Promise((resolver, rechazar) => {
     const img = new Image();
@@ -495,6 +242,17 @@ function aJpeg(dataUrl, ladoMax = 1600) {
     };
     img.onerror = () => rechazar(new Error('No se pudo leer la foto'));
     img.src = dataUrl;
+  });
+}
+
+// Copia liviana de una foto propia para guardarla en el navegador (modo demo)
+async function reducida(foto) {
+  const blob = await aJpeg(foto, 900);
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onload = () => resolver(lector.result);
+    lector.onerror = () => rechazar(new Error('No se pudo leer la foto'));
+    lector.readAsDataURL(blob);
   });
 }
 
@@ -541,7 +299,7 @@ function accionesInmediatas(level, hayGas) {
   if (level === 'ROJO') {
     acciones.push('Evacúe a todos los ocupantes hacia una zona abierta alejada de fachadas, postes y cables.');
     acciones.push('Corte la llave general eléctrica (tablero) únicamente si puede hacerlo sin ingresar a zonas dañadas.');
-    acciones.push('Su caso ya está en la cola del ingeniero, ordenado por prioridad.');
+    if (!DEMO) acciones.push('Su caso ya está en la cola del ingeniero, ordenado por prioridad.');
   } else if (level === 'AMBAR') {
     acciones.push('No pernocte en la vivienda. Aísle las habitaciones con grietas y evite acercarse a parapetos o ventanas.');
     acciones.push('Prepare su mochila de emergencia y tenga lista la ruta de evacuación ante réplicas.');
@@ -551,6 +309,9 @@ function accionesInmediatas(level, hayGas) {
   }
   return acciones;
 }
+
+const AVISO_DEMO =
+  'Es una demostración: ningún ingeniero real recibe este caso. Si tu vivienda tiene daños, sal y llama al 116 (Bomberos) o al 115 (INDECI).';
 
 const TEXTOS_DESPUES = {
   ROJO: ['NO INGRESAR — RIESGO SEVERO', 'Evacúe de inmediato. El daño visible puede comprometer la estructura ante una réplica.'],
@@ -575,77 +336,6 @@ function adaptarDespues(r) {
     proveedor: r.proveedor,
     fotoSugerida: r.foto_adicional_sugerida,
   };
-}
-
-/* ============================================================================
- * 📁 CARPETA: src/services/reportExporter.js
- * Propósito: Genera y descarga un archivo técnico estructurado con los datos
- * del expediente para Defensa Civil, la Municipalidad o el Ingeniero CIP.
- * ============================================================================ */
-
-function downloadReportTextFile(report, onSuccess) {
-  if (!report) return;
-  const coordsText = report.coords
-    ? `${report.coords.lat}, ${report.coords.lng}`
-    : 'No compartidas (Perfil S2 asumido)';
-
-  const lines = [
-    '====================================================================',
-    'SISMOTRIAJE · FICHA TÉCNICA DE EVALUACIÓN ESTRUCTURAL (PERÚ)',
-    'ConstruThon 2026 · Equipo CT-097 · Normativa RNE E.030 / E.070 / E.060',
-    '====================================================================',
-    `EXPEDIENTE N° : ${report.id}`,
-    `MODALIDAD     : ${
-      report.type === 'DESPUÉS'
-        ? 'TRIAJE INMEDIATO POST-SISMO (AGENTE IA)'
-        : 'EVALUACIÓN PREVENTIVA PRE-SISMO'
-    }`,
-    `FECHA / HORA  : ${report.date}`,
-    `ESTADO ACTUAL : ${report.status}`,
-    '--------------------------------------------------------------------',
-    '1. UBICACIÓN Y MICROZONIFICACIÓN SÍSMICA (RNE E.030)',
-    `   Distrito / Zona : ${report.district}`,
-    `   Perfil de Suelo : ${report.soilType}`,
-    `   Factor Suelo    : ${report.factorS}`,
-    `   Coordenadas GPS : ${coordsText}`,
-    '--------------------------------------------------------------------',
-    '2. CLASIFICACIÓN Y PRIORIDAD',
-    `   Semáforo        : ${report.semaphore}`,
-    `   Índice Riesgo   : ${report.score} / 100`,
-    `   Dictamen        : ${report.title}`,
-    `   Detalle Técnico : ${report.summary}`,
-    `   Normas Citadas  : ${(report.norms || []).join(', ')}`,
-    '--------------------------------------------------------------------',
-    '3. DESGLOSE DE PUNTAJE'
-  ];
-
-  (report.scoreBreakdown || []).forEach((b) => {
-    lines.push(`   - ${b.label}: ${b.pts} pts`);
-  });
-
-  if (report.engineerReview) {
-    lines.push('--------------------------------------------------------------------');
-    lines.push('4. VALIDACIÓN Y FIRMA DE INGENIERO CIVIL');
-    lines.push(`   Profesional     : ${report.engineerReview.engineerName}`);
-    lines.push(`   Registro        : ${report.engineerReview.cipCode}`);
-    lines.push(`   Fecha Firma     : ${report.engineerReview.signedAt}`);
-    lines.push(`   Dictamen        : ${report.engineerReview.verdict}`);
-    lines.push(`   Observaciones   : ${report.engineerReview.notes}`);
-  }
-
-  lines.push('====================================================================');
-  lines.push('Documento generado por SismoTriaje App Ciudadano.');
-
-  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `Reporte_${report.id}_SismoTriaje.txt`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-  if (onSuccess) onSuccess(`Reporte ${report.id} descargado en tu dispositivo`);
 }
 
 /* ============================================================================
@@ -912,82 +602,37 @@ function useSeismicSensor({ district, panicModeActive, onSeismicDetected, onNoti
  * códigos QR y controles táctiles accesibles.
  * ============================================================================ */
 
-function ExplainablePhotoViewer({
-  imageUrl,
-  annotationKey,
-  customBoxes = null,
-  badgeTitle,
-  compact = false
-}) {
-  const [showOverlay, setShowOverlay] = useState(true);
-  // Las marcas son ilustrativas y solo van sobre las muestras dibujadas: en una foto real la IA
-  // describe el daño en texto (no da coordenadas), asi que no se inventan recuadros.
-  const esMuestra = Object.values(TECHNICAL_SVGS).includes(imageUrl);
-  const boxes = customBoxes || (esMuestra && EXPLAINABLE_AI_ANNOTATIONS[annotationKey]) || [];
-
-  const colorMap = {
-    ROJO: { border: 'border-red-500', fill: 'bg-red-600/20', tag: 'bg-red-700 text-white' },
-    AMBAR: { border: 'border-amber-400', fill: 'bg-amber-500/20', tag: 'bg-amber-600 text-white' },
-    VERDE: {
-      border: 'border-emerald-400',
-      fill: 'bg-emerald-500/20',
-      tag: 'bg-emerald-700 text-white'
-    }
-  };
-
+function Foto({ src, alt = 'Foto de la vivienda', compact = false }) {
   return (
-    <div className="relative rounded-xl overflow-hidden border border-slate-300 bg-slate-950 select-none">
-      <img
-        src={imageUrl}
-        alt={badgeTitle || 'Evidencia estructural'}
-        className={`w-full object-cover ${compact ? 'h-20' : 'h-48'}`}
-      />
+    <img
+      src={src}
+      alt={alt}
+      className={`w-full object-cover rounded-xl border border-slate-300 bg-slate-100 ${compact ? 'h-20' : 'h-56'}`}
+    />
+  );
+}
 
-      {showOverlay &&
-        boxes.map((box) => {
-          const st = colorMap[box.severity] || colorMap.AMBAR;
-          return (
-            <div
-              key={box.id}
-              style={{
-                left: `${box.x}%`,
-                top: `${box.y}%`,
-                width: `${box.w}%`,
-                height: `${box.h}%`
-              }}
-              className={`absolute border-2 ${st.border} ${st.fill} rounded-md pointer-events-none transition-opacity`}
-            >
-              <span className="absolute -top-0.5 -left-0.5 w-2 h-2 border-t-2 border-l-2 border-white" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 border-b-2 border-r-2 border-white" />
-
-              {!compact && (
-                <div className="absolute -top-5 left-0 flex flex-col items-start">
-                  <span
-                    className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap ${st.tag}`}
-                  >
-                    {box.label}
-                  </span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-      {!compact && boxes.length > 0 && (
-        <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
-          <span className="text-[9px] font-mono font-extrabold bg-slate-950/85 text-emerald-400 border border-slate-700 px-2 py-0.5 rounded-md flex items-center gap-1 max-w-[72%] truncate">
-            <ScanSearch className="w-3 h-3 shrink-0" />
-            <span className="truncate">Muestra ilustrativa</span>
+// Casos con fotos reales (ejemplos.json). El análisis mostrado es la respuesta que dio la IA a esas fotos.
+function CasosEjemplo({ modo, activo, onElegir }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {EJEMPLOS.filter((e) => !modo || e.modo === modo).map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          onClick={() => onElegir(e)}
+          aria-pressed={activo === e.id}
+          className={`text-left rounded-xl overflow-hidden border-2 bg-white transition-colors ${
+            activo === e.id ? 'border-slate-900' : 'border-slate-200 hover:border-slate-400'
+          }`}
+        >
+          <img src={e.fotos[0]} alt="" loading="lazy" className="w-full h-24 object-cover" />
+          <span className="block px-2.5 pt-1.5 text-xs font-bold text-slate-900 leading-tight">{e.titulo}</span>
+          <span className="block px-2.5 pb-2 text-[11px] text-slate-500">
+            {e.modo === 'antes' ? 'Antes' : 'Después'} · {e.detalle}
           </span>
-          <button
-            type="button"
-            onClick={() => setShowOverlay((v) => !v)}
-            className="text-[9px] font-extrabold bg-slate-950/90 hover:bg-slate-900 text-white border border-slate-600 px-2 py-1 rounded-md shadow-xs shrink-0"
-          >
-            {showOverlay ? 'Capa IA: ON' : 'Capa IA: OFF'}
-          </button>
-        </div>
-      )}
+        </button>
+      ))}
     </div>
   );
 }
@@ -1038,7 +683,7 @@ function SafeEvacuationMapCard({ zoneId, district, isTsunamiZone }) {
           >
             {isTsunamiZone
               ? 'Alerta Costera · Evacuación Vertical Tsunami (DHN)'
-              : 'Ruta de Evacuación · Puntos Seguros INDECI'}
+              : 'Puntos de reunión de ejemplo'}
           </span>
           <h3 className="text-sm font-extrabold leading-snug mt-1">
             Puntos de Reunión Cercanos ({district.split('/')[0].trim()})
@@ -1046,102 +691,9 @@ function SafeEvacuationMapCard({ zoneId, district, isTsunamiZone }) {
         </div>
       </div>
 
-      <div className="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
-        <svg viewBox="0 0 360 175" className="w-full h-36 block">
-          <defs>
-            <pattern id="cityGrid" width="30" height="30" patternUnits="userSpaceOnUse">
-              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1e293b" strokeWidth="1" />
-            </pattern>
-          </defs>
-          <rect width="360" height="175" fill="url(#cityGrid)" />
-
-          {isTsunamiZone && (
-            <g>
-              <path d="M 0 0 L 92 0 L 65 175 L 0 175 Z" fill="#0284c7" opacity="0.32" />
-              <line
-                x1="92"
-                y1="0"
-                x2="65"
-                y2="175"
-                stroke="#38bdf8"
-                strokeWidth="2"
-                strokeDasharray="5 3"
-              />
-              <text x="12" y="24" fill="#7dd3fc" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
-                MAR / ZONA
-              </text>
-              <text x="12" y="35" fill="#7dd3fc" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
-                INUNDABLE
-              </text>
-            </g>
-          )}
-
-          <rect x="115" y="20" width="54" height="34" rx="4" fill="#0f172a" stroke="#334155" />
-          <rect x="195" y="20" width="54" height="34" rx="4" fill="#0f172a" stroke="#334155" />
-          <rect x="115" y="112" width="54" height="42" rx="4" fill="#0f172a" stroke="#334155" />
-          <rect x="195" y="112" width="54" height="42" rx="4" fill="#0f172a" stroke="#334155" />
-
-          {activePoint && (
-            <path
-              d={`M 180 88 L ${activePoint.rx} 88 L ${activePoint.rx} ${activePoint.ry}`}
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="3.5"
-              strokeDasharray="6 4"
-              strokeLinecap="round"
-            />
-          )}
-
-          {points.map((pt, idx) => {
-            const isSel = pt.id === activePoint?.id;
-            return (
-              <g key={pt.id} onClick={() => setSelectedPointId(pt.id)} className="cursor-pointer">
-                <circle
-                  cx={pt.rx}
-                  cy={pt.ry}
-                  r={isSel ? 13 : 9}
-                  fill={isSel ? '#10b981' : '#059669'}
-                  opacity={isSel ? 0.3 : 0.18}
-                />
-                <circle
-                  cx={pt.rx}
-                  cy={pt.ry}
-                  r={isSel ? 7 : 5.5}
-                  fill={isSel ? '#10b981' : '#34d399'}
-                  stroke="#ffffff"
-                  strokeWidth="1.5"
-                />
-                <text
-                  x={pt.rx}
-                  y={pt.ry - 11}
-                  textAnchor="middle"
-                  fill="#f8fafc"
-                  fontSize="8.5"
-                  fontFamily="monospace"
-                  fontWeight="bold"
-                >
-                  {`P${idx + 1} · ${pt.distance}`}
-                </text>
-              </g>
-            );
-          })}
-
-          <circle cx="180" cy="88" r="12" fill="#ef4444" opacity="0.28" />
-          <circle cx="180" cy="88" r="6" fill="#ef4444" stroke="#ffffff" strokeWidth="2" />
-          <rect x="148" y="98" width="64" height="14" rx="3" fill="#0f172a" opacity="0.9" />
-          <text
-            x="180"
-            y="108"
-            textAnchor="middle"
-            fill="#fca5a5"
-            fontSize="8"
-            fontFamily="monospace"
-            fontWeight="bold"
-          >
-            TÚ (GPS)
-          </text>
-        </svg>
-      </div>
+      <p className="text-[11px] text-amber-200 leading-snug">
+        Puntos de ejemplo, no oficiales. Confirma los de tu zona con tu municipalidad o INDECI.
+      </p>
 
       <div className="space-y-1.5">
         {points.map((pt, idx) => {
@@ -1200,7 +752,7 @@ function ReviewTimeline({ stage }) {
     { num: 1, title: 'Resultado preliminar de IA', desc: 'Fotos analizadas y normas citadas' },
     { num: 2, title: 'En la cola del ingeniero', desc: 'Ordenado por prioridad 0–100' },
     { num: 3, title: 'Revisión del ingeniero', desc: 'Confirma o corrige el nivel de la IA' },
-    { num: 4, title: 'Revisado', desc: 'Con cuenta ves su nota en "Mis reportes"' }
+    { num: 4, title: 'Revisado', desc: 'Su nota aparece en "Mis reportes"' }
   ];
 
   return (
@@ -1233,24 +785,16 @@ function ReviewTimeline({ stage }) {
   );
 }
 
-function DeterministicQRCode({ value }) {
-  const seed = value.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  const cells = [];
-  for (let r = 0; r < 11; r++) {
-    for (let c = 0; c < 11; c++) {
-      const isFinder = (r < 3 && c < 3) || (r < 3 && c > 7) || (r > 7 && c < 3);
-      const isDark = isFinder || (r * 13 + c * 7 + seed) % 3 === 0;
-      if (isDark) {
-        cells.push(<rect key={`${r}-${c}`} x={c * 6 + 4} y={r * 6 + 4} width="5" height="5" />);
-      }
-    }
-  }
+function VerComoIngeniero({ reporte }) {
+  if (!DEMO || !reporte?.analisis?.guardado) return null;
   return (
-    <div className="w-20 h-20 bg-white p-1.5 rounded-xl border-2 border-slate-900 shrink-0 flex items-center justify-center">
-      <svg viewBox="0 0 74 74" className="w-full h-full fill-slate-900">
-        {cells}
-      </svg>
-    </div>
+    <a
+      href={`/panel?caso=${reporte.analisis.id}`}
+      className="w-full min-h-[52px] px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-sm flex items-center justify-center gap-2"
+    >
+      <UserCheck className="w-4 h-4" />
+      <span>Revisar este caso como ingeniero</span>
+    </a>
   );
 }
 
@@ -1335,7 +879,7 @@ function FotosExtra({ fotos, setFotos, base, notify, max = MAX_FOTOS, titulo = '
   );
 }
 
-function GuidedSlotCard({ stepNum, title, hint, image, annotationKey, onFile, onDemo }) {
+function GuidedSlotCard({ stepNum, title, hint, image, onFile }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
       <div className="flex items-start justify-between gap-2">
@@ -1353,10 +897,8 @@ function GuidedSlotCard({ stepNum, title, hint, image, annotationKey, onFile, on
 
       {image ? (
         <div className="space-y-1.5">
-          <ExplainablePhotoViewer
-            imageUrl={image}
-            annotationKey={annotationKey || 'custom'}
-            badgeTitle="Foto para el análisis"
+          <Foto
+            src={image}
           />
           <div className="flex justify-end">
             <label className="bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">
@@ -1372,7 +914,7 @@ function GuidedSlotCard({ stepNum, title, hint, image, annotationKey, onFile, on
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-2">
           <label className="min-h-[44px] cursor-pointer flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold text-slate-800">
             <Camera className="w-3.5 h-3.5 text-slate-700" />
             <span>Tomar foto</span>
@@ -1384,14 +926,6 @@ function GuidedSlotCard({ stepNum, title, hint, image, annotationKey, onFile, on
               className="hidden"
             />
           </label>
-          <button
-            type="button"
-            onClick={onDemo}
-            className="min-h-[44px] flex items-center justify-center gap-1 bg-slate-200/70 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700"
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Usar ejemplo</span>
-          </button>
         </div>
       )}
     </div>
@@ -1620,7 +1154,7 @@ function LocationConsentModal({
 
         <div className="space-y-2 pt-1 border-t border-slate-100">
           <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-            O elige una zona sísmica para probar (Demo Day):
+            O elige una zona sísmica para probar de ejemplo:
           </span>
           <div className="grid grid-cols-1 gap-1.5">
             {SOIL_ZONES.map((z) => (
@@ -1651,106 +1185,6 @@ function LocationConsentModal({
         >
           Continuar sin compartir ubicación
         </button>
-      </div>
-    </div>
-  );
-}
-
-function TechnicalQRModal({ report, onDownload, onPrint, onClose }) {
-  if (!report) return null;
-  return (
-    <div className="absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3">
-      <div className="bg-white w-full rounded-3xl p-5 shadow-2xl border border-slate-300 space-y-3.5 max-h-[92%] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-red-700" />
-            <div>
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                Ficha Oficial de Inspección
-              </span>
-              <h3 className="text-sm font-extrabold text-slate-900">SismoTriaje · {report.id}</h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3.5 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-          <DeterministicQRCode value={report.id} />
-          <div className="space-y-1 min-w-0">
-            <span
-              className={`inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
-                report.semaphore === 'ROJO'
-                  ? 'bg-red-700 text-white'
-                  : report.semaphore === 'AMBAR'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-green-700 text-white'
-              }`}
-            >
-              Semáforo {report.semaphore} ({report.score}/100)
-            </span>
-            <p className="text-xs font-extrabold text-slate-900 leading-snug">{report.title}</p>
-            <p className="text-[10px] text-slate-500 font-mono">{report.date}</p>
-          </div>
-        </div>
-
-        <div className="space-y-2 text-xs">
-          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1">
-            <span className="text-[10px] font-extrabold uppercase text-slate-500 block">
-              Geolocalización y Microzonificación (RNE E.030)
-            </span>
-            <p className="font-bold text-slate-900">{report.district}</p>
-            <p className="text-[11px] text-slate-600">
-              {report.soilType} ({report.factorS})
-            </p>
-            {report.coords && (
-              <p className="text-[10px] font-mono text-slate-500">
-                GPS: {report.coords.lat}, {report.coords.lng}
-              </p>
-            )}
-          </div>
-
-          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1">
-            <span className="text-[10px] font-extrabold uppercase text-slate-500 block">
-              Sustento Técnico & Normativa
-            </span>
-            <p className="text-[11px] text-slate-700 leading-relaxed">{report.summary}</p>
-            <div className="flex flex-wrap gap-1 pt-1">
-              {(report.norms || ['RNE E.070', 'RNE E.030']).map((n, i) => (
-                <span
-                  key={i}
-                  className="text-[10px] font-bold bg-slate-200 text-slate-800 px-2 py-0.5 rounded"
-                >
-                  {n}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onDownload}
-            className="min-h-[48px] py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
-          >
-            <Download className="w-4 h-4 text-emerald-400" />
-            <span>Descargar Archivo</span>
-          </button>
-          <button
-            type="button"
-            onClick={onPrint}
-            className="min-h-[48px] py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-1.5 border border-slate-300"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Imprimir PDF</span>
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -1854,7 +1288,9 @@ function QuickSafetyModal({
 
 export default function App() {
   // 1. Navegación y pasos del asistente
-  const [activeTab, setActiveTab] = useState('inicio'); // 'inicio' | 'sismo' | 'reportes' | 'emergencia'
+  const [activeTab, setActiveTab] = useState(() =>
+    new URLSearchParams(window.location.search).get('ver') === 'reportes' ? 'reportes' : 'inicio'
+  ); // 'inicio' | 'sismo' | 'reportes' | 'emergencia'
   const [flowMode, setFlowMode] = useState('home'); // 'home' | 'despues' | 'antes'
   const [step, setStep] = useState(1);
 
@@ -1888,11 +1324,11 @@ export default function App() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
-      notify('Conexión restablecida · Sincronizando expedientes');
+      notify('Conexión restablecida');
     };
     const handleOffline = () => {
       setIsOnline(false);
-      notify('Sin conexión · Modo Offline local activado');
+      notify('Sin conexión: el análisis de fotos nuevas no está disponible');
     };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -1984,13 +1420,12 @@ export default function App() {
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [pendingTargetFlow, setPendingTargetFlow] = useState(null);
   const [isLocatingGPS, setIsLocatingGPS] = useState(false);
-  const [qrReportModal, setQrReportModal] = useState(null);
   const [safetyModalData, setSafetyModalData] = useState(null);
   const [safetyMessageChoice, setSafetyMessageChoice] = useState('salvo');
 
   const [savedReports, setSavedReports] = useState(() => {
     try {
-      const saved = localStorage.getItem('sismotriaje_reports_v2');
+      const saved = localStorage.getItem(CLAVE_REPORTES);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
@@ -2002,9 +1437,33 @@ export default function App() {
   // Al abrir "Mis reportes", trae la revisión del ingeniero de los casos que siguen en cola.
   // Sin sesión RLS no devuelve nada y la tarjeta se queda en "En la cola del ingeniero".
   useEffect(() => {
-    if (activeTab !== 'reportes' || !supabase) return;
+    if (activeTab !== 'reportes') return;
+    const aplicar = (data) => {
+      if (!data?.length) return;
+      const porId = Object.fromEntries(data.map((d) => [`CASO-${d.id}`, d]));
+      setSavedReports((prev) =>
+        prev.map((r) => {
+          const d = porId[r.id];
+          const antes = r.revisionIngeniero;
+          if (!d || (antes && antes.nivel === d.nivel_ingeniero && antes.nota === d.nota)) return r;
+          return {
+            ...r,
+            reviewStage: 4,
+            status: 'REVISADO POR EL INGENIERO',
+            isUnreadResponse: true,
+            revisionIngeniero: { nivel: d.nivel_ingeniero, nota: d.nota }
+          };
+        })
+      );
+    };
+    if (DEMO) {
+      const traer = () => aplicar(leerCasos().filter((c) => c.estado === 'revisado'));
+      traer();
+      window.addEventListener('storage', traer); // el panel abierto en otra pestaña
+      return () => window.removeEventListener('storage', traer);
+    }
     const ids = savedReports
-      .filter((r) => r.reviewStage === 2 && String(r.id).startsWith('CASO-'))
+      .filter((r) => r.reviewStage >= 2 && String(r.id).startsWith('CASO-'))
       .map((r) => Number(String(r.id).slice(5)));
     if (!ids.length) return;
     supabase
@@ -2012,27 +1471,12 @@ export default function App() {
       .select('id,nivel_ingeniero,nota')
       .in('id', ids)
       .eq('estado', 'revisado')
-      .then(({ data }) => {
-        if (!data?.length) return;
-        const porId = Object.fromEntries(data.map((d) => [`CASO-${d.id}`, d]));
-        setSavedReports((prev) =>
-          prev.map((r) =>
-            porId[r.id]
-              ? {
-                  ...r,
-                  reviewStage: 4,
-                  status: 'REVISADO POR EL INGENIERO',
-                  revisionIngeniero: { nivel: porId[r.id].nivel_ingeniero, nota: porId[r.id].nota }
-                }
-              : r
-          )
-        );
-      });
+      .then(({ data }) => aplicar(data));
   }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     try {
-      localStorage.setItem('sismotriaje_reports_v2', JSON.stringify(savedReports));
+      localStorage.setItem(CLAVE_REPORTES, JSON.stringify(savedReports));
     } catch {}
   }, [savedReports]);
 
@@ -2041,8 +1485,6 @@ export default function App() {
 
   // 6. Estados de formularios DESPUÉS (IA) y ANTES (Ingeniero CIP)
   const [postImage, setPostImage] = useState(null);
-  const [postPresetType, setPostPresetType] = useState(null);
-  const [customAiBoxes, setCustomAiBoxes] = useState(null);
   const [resultadoDespues, setResultadoDespues] = useState(null);
   const [fotosExtra, setFotosExtra] = useState([]);
   const [planos, setPlanos] = useState([]); // opcional (ANTES): solo los ve el ingeniero
@@ -2180,8 +1622,6 @@ export default function App() {
     setFlowMode('home');
     setStep(1);
     setPostImage(null);
-    setPostPresetType(null);
-    setCustomAiBoxes(null);
     setResultadoDespues(null);
     setErrorAnalisis(null);
     setFotosExtra([]);
@@ -2205,8 +1645,6 @@ export default function App() {
     reader.onload = () => {
       if (target === 'post') {
         setPostImage(reader.result);
-        setPostPresetType('custom');
-        setCustomAiBoxes(null);
         notify('Fotografía cargada');
       } else {
         setPreImages((prev) => ({ ...prev, [target]: reader.result }));
@@ -2216,52 +1654,20 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
-  const applyPostPreset = (type) => {
-    setCustomAiBoxes(null);
-    if (type === 'diagonal_x') {
-      setPostImage(TECHNICAL_SVGS.post_diagonal_x);
-      setPostPresetType('diagonal_x');
-      setPostAnswers({
-        peopleInside: false,
-        gasLeak: false,
-        wallTiltedOrColumnFailed: false,
-        diagonalCracks: true,
-        doorsJammed: true,
-        looseFallingDebris: false
-      });
-    } else if (type === 'short_column') {
-      setPostImage(TECHNICAL_SVGS.post_short_column);
-      setPostPresetType('short_column');
-      setPostAnswers({
-        peopleInside: false,
-        gasLeak: true,
-        wallTiltedOrColumnFailed: true,
-        diagonalCracks: true,
-        doorsJammed: true,
-        looseFallingDebris: true
-      });
-    } else if (type === 'hairline') {
-      setPostImage(TECHNICAL_SVGS.post_hairline);
-      setPostPresetType('hairline');
-      setPostAnswers({
-        peopleInside: false,
-        gasLeak: false,
-        wallTiltedOrColumnFailed: false,
-        diagonalCracks: false,
-        doorsJammed: false,
-        looseFallingDebris: false
-      });
+  const elegirEjemplo = (e) => {
+    setFotosExtra([]);
+    if (e.modo === 'despues') {
+      setPostImage(e.fotos[0]);
+      setPostAnswers(e.form);
+    } else {
+      const [facade, wall, roof] = e.fotos;
+      setPreImages({ facade, wall, roof });
+      setPreAnswers(e.form);
+      setPlanos([]);
     }
   };
 
-  const fillAllPreDemos = () => {
-    setPreImages({
-      facade: TECHNICAL_SVGS.pre_facade,
-      wall: TECHNICAL_SVGS.pre_wall,
-      roof: TECHNICAL_SVGS.pre_roof
-    });
-    notify('3 muestras técnicas cargadas');
-  };
+  const { imprimir, informe } = useInforme(notify);
 
   const handleNextStep = async () => {
     if (step !== 2 || (flowMode !== 'despues' && flowMode !== 'antes')) {
@@ -2280,30 +1686,26 @@ export default function App() {
     setErrorAnalisis(null);
     setStep(3);
     const inicio = Date.now();
-    const sn = (v) => (v ? 'si' : 'no');
     try {
-      const r = await analizarEnServidor({
-        modo: flowMode,
-        fotos,
-        coords: locationState.gpsReal ? locationState.coords : null,
-        tipoEstructura: esDespues ? 'no_se' : preAnswers.brickType === 'adobe' ? 'adobe' : 'albanileria',
-        respuestas: esDespues
-          ? {
-              personas: sn(postAnswers.peopleInside),
-              inclinacion: sn(postAnswers.wallTiltedOrColumnFailed),
-              puertas: sn(postAnswers.doorsJammed),
-              gas: sn(postAnswers.gasLeak)
-            }
-          : {
-              pisos: preAnswers.floors === '1' ? '1' : preAnswers.floors === '2' ? '2' : '3_o_mas',
-              construyo: preAnswers.selfBuilt ? 'familia' : 'ingeniero',
-              antiguedad: preAnswers.antiguedad,
-              ampliaciones: preAnswers.ampliaciones,
-              ladrillo: preAnswers.brickType,
-              suelo_blando: sn(preAnswers.softSoil)
-            },
-        planos: esDespues ? [] : planos
-      });
+      const respuestas = aRespuestas(flowMode, esDespues ? postAnswers : preAnswers);
+      const tipoEstructura = esDespues ? 'no_se' : preAnswers.brickType === 'adobe' ? 'adobe' : 'albanileria';
+      const coords = locationState.gpsReal ? locationState.coords : null;
+      const planosCaso = esDespues ? [] : planos;
+      const ejemplo = DEMO && !planosCaso.length ? ejemploDeFotos(flowMode, fotos) : null;
+      let r = ejemplo
+        ? analizarEjemplo(ejemplo, respuestas, tipoEstructura)
+        : await analizarEnServidor({ modo: flowMode, fotos, planos: planosCaso, coords, tipoEstructura, respuestas });
+      if (DEMO) {
+        const id = guardarCaso(r, {
+          tipo: tipoEstructura,
+          respuestas,
+          fotos: ejemplo ? fotos : await Promise.all(fotos.map(reducida)),
+          planos: await Promise.all(planosCaso.map(reducida)),
+          // ~100 m, igual que el backend
+          coords: coords ? { lat: Number(coords.lat.toFixed(3)), lng: Number(coords.lng.toFixed(3)) } : ejemplo?.coords
+        });
+        r = { ...r, id, guardado: id !== null };
+      }
       const ticketCode = r.id ? `CASO-${r.id}` : `LOCAL-${Date.now().toString().slice(-6)}`;
       const comun = {
         id: ticketCode,
@@ -2321,14 +1723,13 @@ export default function App() {
         norms: (r.normas || []).map((n) => n.norma),
         gasAlert: Boolean(r.alerta),
         isUnreadResponse: false,
-        engineerReview: null,
         analisis: r,
         fotosEnviadas: fotos.length,
         segundos: Math.round((Date.now() - inicio) / 1000),
         // 1 = solo en este celular; 2 = en la cola del ingeniero (panel)
         reviewStage: r.guardado ? 2 : 1,
         status: r.guardado
-          ? 'EN COLA DEL INGENIERO · Pendiente de revisión'
+          ? DEMO ? 'Pendiente de revisión en el panel de prueba' : 'EN COLA DEL INGENIERO · Pendiente de revisión'
           : 'SOLO EN ESTE CELULAR · No llegó al panel'
       };
       let reportObj;
@@ -2339,8 +1740,6 @@ export default function App() {
           ...comun,
           type: 'DESPUÉS',
           evidenceImg: postImage,
-          detectionKey: postPresetType || 'custom',
-          customBoxes: null,
           title: res.headline,
           summary: r.que_vi
         };
@@ -2358,7 +1757,9 @@ export default function App() {
       setExpandedReportId(ticketCode);
       setStep(4);
     } catch (e) {
-      setErrorAnalisis(e.message);
+      // fetch lanza TypeError ("Failed to fetch") si no hay red o el servidor no responde
+      const motivo = e instanceof TypeError ? 'No se pudo conectar con el análisis en vivo.' : e.message;
+      setErrorAnalisis(DEMO ? `${motivo} Los casos de ejemplo funcionan siempre: vuelve al paso 1 y elige uno.` : motivo);
       setStep(2);
     }
   };
@@ -2448,9 +1849,6 @@ export default function App() {
                   <h1 className="text-base font-extrabold tracking-tight leading-none truncate">
                     SismoTriaje
                   </h1>
-                  <span className="text-[9px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-700 shrink-0">
-                    CT-097
-                  </span>
                 </div>
                 <button
                   type="button"
@@ -2666,45 +2064,47 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* Atajo Demo Day */}
+                  {/* Casos de ejemplo con fotos reales */}
                   <div className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Prueba rápida (Modo Demo Day)</span>
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900">Prueba con un caso real</h3>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Elige una foto, mira el resultado y luego revísalo como ingeniero.
+                      </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFlowMode('despues');
-                          applyPostPreset('diagonal_x');
-                          setStep(2);
-                        }}
-                        className="min-h-[46px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-left transition-all border border-slate-200"
-                      >
-                        <span className="block text-xs font-bold text-slate-900">
-                          Simular Grieta X
-                        </span>
-                        <span className="block text-[10px] text-slate-500">
-                          Dictamen IA inmediato
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFlowMode('antes');
-                          fillAllPreDemos();
-                          setStep(2);
-                        }}
-                        className="min-h-[46px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-left transition-all border border-slate-200"
-                      >
-                        <span className="block text-xs font-bold text-slate-900">
-                          Simular 3 Fotos
-                        </span>
-                        <span className="block text-[10px] text-slate-500">Resultado IA + ingeniero</span>
-                      </button>
-                    </div>
+                    <CasosEjemplo
+                      onElegir={(e) => {
+                        elegirEjemplo(e);
+                        setFlowMode(e.modo);
+                        setStep(2);
+                      }}
+                    />
+                    <p className="text-[10px] text-slate-500 leading-snug">
+                      Fotos de Wikimedia Commons:{' '}
+                      {EJEMPLOS.map((e, i) => (
+                        <React.Fragment key={e.id}>
+                          {i > 0 && ' · '}
+                          <a href={e.credito.url} target="_blank" rel="noreferrer" className="underline">
+                            {e.credito.autor} ({e.credito.licencia})
+                          </a>
+                        </React.Fragment>
+                      ))}
+                      . Recortadas.
+                    </p>
                   </div>
+
+                  {DEMO && (
+                    <a
+                      href="/panel"
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-[#0f1f3d] p-4 text-white hover:bg-slate-800"
+                    >
+                      <span>
+                        <span className="block text-sm font-extrabold">Entrar como ingeniero</span>
+                        <span className="block text-xs text-slate-300">Revisa la cola de casos. Sin cuenta ni contraseña.</span>
+                      </span>
+                      <ChevronRight className="w-5 h-5 shrink-0" />
+                    </a>
+                  )}
                 </div>
               )}
 
@@ -2751,11 +2151,8 @@ export default function App() {
 
                         {postImage ? (
                           <div className="space-y-2.5">
-                            <ExplainablePhotoViewer
-                              imageUrl={postImage}
-                              annotationKey={postPresetType || 'custom'}
-                              customBoxes={customAiBoxes}
-                              badgeTitle="Detección Visual IA en Tiempo Real"
+                            <Foto
+                              src={postImage}
                             />
                             <div className="flex gap-2">
                               <label className="flex-1 min-h-[48px] cursor-pointer flex items-center justify-center text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300">
@@ -2772,8 +2169,6 @@ export default function App() {
                                 type="button"
                                 onClick={() => {
                                   setPostImage(null);
-                                  setPostPresetType(null);
-                                  setCustomAiBoxes(null);
                                                           }}
                                 className="min-h-[48px] px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-500"
                               >
@@ -2807,44 +2202,12 @@ export default function App() {
                         )}
 
                         <div className="pt-2 border-t border-slate-100 space-y-2">
-                          <span className="block text-[11px] font-bold text-slate-500">
-                            O elige una muestra técnica para probar:
-                          </span>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => applyPostPreset('diagonal_x')}
-                              className={`min-h-[42px] px-2 py-1.5 rounded-xl text-[11px] font-bold border transition-all ${
-                                postPresetType === 'diagonal_x'
-                                  ? 'bg-red-700 text-white border-red-700'
-                                  : 'bg-slate-50 text-slate-700 border-slate-200'
-                              }`}
-                            >
-                              Grieta en X
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => applyPostPreset('short_column')}
-                              className={`min-h-[42px] px-2 py-1.5 rounded-xl text-[11px] font-bold border transition-all ${
-                                postPresetType === 'short_column'
-                                  ? 'bg-red-700 text-white border-red-700'
-                                  : 'bg-slate-50 text-slate-700 border-slate-200'
-                              }`}
-                            >
-                              Columna corta
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => applyPostPreset('hairline')}
-                              className={`min-h-[42px] px-2 py-1.5 rounded-xl text-[11px] font-bold border transition-all ${
-                                postPresetType === 'hairline'
-                                  ? 'bg-green-700 text-white border-green-700'
-                                  : 'bg-slate-50 text-slate-700 border-slate-200'
-                              }`}
-                            >
-                              Fisura leve
-                            </button>
-                          </div>
+                          <span className="block text-xs font-bold text-slate-600">O usa un caso real de ejemplo:</span>
+                          <CasosEjemplo
+                            modo="despues"
+                            activo={EJEMPLOS.find((e) => e.fotos[0] === postImage)?.id}
+                            onElegir={elegirEjemplo}
+                          />
                         </div>
                       </div>
 
@@ -2969,7 +2332,7 @@ export default function App() {
                         className="w-full min-h-[54px] py-3.5 px-4 rounded-2xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
                       >
                         <BrainCircuit className="w-4 h-4" />
-                        <span>Obtener dictamen IA inmediato</span>
+                        <span>Obtener resultado</span>
                       </button>
                     </div>
                   )}
@@ -2982,10 +2345,10 @@ export default function App() {
                       </div>
                       <div className="space-y-1">
                         <h3 className="text-base font-extrabold text-slate-900">
-                          Agente Estructural IA Evaluando...
+                          Analizando la foto...
                         </h3>
                         <p className="text-xs text-slate-500">
-                          Puede tardar unos segundos. Groq primero; si falla, Gemini.
+                          La primera foto puede tardar hasta 1 minuto si el servidor estaba en reposo.
                         </p>
                       </div>
                       <div className="bg-slate-50 rounded-xl p-3 text-left text-[11px] font-mono text-slate-600 space-y-1 border border-slate-200">
@@ -3006,7 +2369,7 @@ export default function App() {
                               bg: 'bg-red-700',
                               border: 'border-red-800',
                               badge: 'SEMÁFORO ROJO · PELIGRO',
-                              sub: 'Dictamen IA inmediato · Evacuar ahora',
+                              sub: 'Resultado preliminar de IA · Evacuar ahora',
                               icon: ShieldAlert
                             }
                           : result.level === 'AMBAR'
@@ -3014,14 +2377,14 @@ export default function App() {
                               bg: 'bg-amber-600',
                               border: 'border-amber-700',
                               badge: 'SEMÁFORO ÁMBAR · PRECAUCIÓN',
-                              sub: 'Dictamen IA inmediato · Acceso restringido',
+                              sub: 'Resultado preliminar de IA · Acceso restringido',
                               icon: AlertTriangle
                             }
                           : {
                               bg: 'bg-green-700',
                               border: 'border-green-800',
                               badge: 'SEMÁFORO VERDE · HABITABLE',
-                              sub: 'Dictamen IA inmediato · Sin daño grave visible',
+                              sub: 'Resultado preliminar de IA · Sin daño grave visible',
                               icon: ShieldCheck
                             };
                       const StatusIcon = theme.icon;
@@ -3128,17 +2491,16 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
                                 <ScanSearch className="w-4 h-4 text-red-700" />
-                                <span>Reporte Gráfico · Patología Detectada</span>
+                                <span>Foto analizada</span>
                               </span>
                               <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                                IA: {result.proveedor} · {lastGeneratedReport?.fotosEnviadas} fotos · {lastGeneratedReport?.segundos} s
+                                {lastGeneratedReport?.analisis?.ejemplo
+                                  ? 'Análisis de IA guardado'
+                                  : `IA: ${result.proveedor} · ${lastGeneratedReport?.segundos} s`}
                               </span>
                             </div>
-                            <ExplainablePhotoViewer
-                              imageUrl={postImage || TECHNICAL_SVGS.post_diagonal_x}
-                              annotationKey={postPresetType || 'diagonal_x'}
-                              customBoxes={customAiBoxes}
-                              badgeTitle="Evidencia Gráfica del Dictamen"
+                            <Foto
+                              src={postImage}
                             />
                             {result.fotoSugerida && (
                               <p className="text-[11px] text-slate-600">
@@ -3148,34 +2510,26 @@ export default function App() {
                           </div>
 
                           <p className="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-2xl p-3 leading-relaxed">
-                            Resultado preliminar de IA. {lastGeneratedReport?.analisis?.guardado
-                              ? 'Tu caso ya está en la cola del ingeniero, ordenado por prioridad. Con cuenta ves su revisión en "Mis reportes".'
+                            Resultado preliminar de IA. {DEMO ? AVISO_DEMO : lastGeneratedReport?.analisis?.guardado
+                              ? 'Tu caso ya está en la cola del ingeniero, ordenado por prioridad. Verás su revisión en "Mis reportes".'
                               : 'No llegó al panel del ingeniero; si el daño es grave, llama al 116 o al 115.'}
                           </p>
 
                           <div className="space-y-2">
-                            <button
-                              type="button"
-                              onClick={() => downloadReportTextFile(lastGeneratedReport, notify)}
-                              className="w-full min-h-[50px] py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs"
-                            >
-                              <Download className="w-4 h-4 text-emerald-400" />
-                              <span>Descargar Reporte Técnico ({lastGeneratedReport?.id})</span>
-                            </button>
-
+                            <VerComoIngeniero reporte={lastGeneratedReport} />
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
-                                onClick={() => setQrReportModal(lastGeneratedReport)}
-                                className="min-h-[48px] p-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-2xs"
+                                onClick={() => imprimir(lastGeneratedReport)}
+                                className="min-h-[48px] p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
                               >
-                                <QrCode className="w-4 h-4 text-slate-700" />
-                                <span>Ficha QR / PDF</span>
+                                <Download className="w-4 h-4" />
+                                <span>Informe PDF</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => openQuickSafetyAlert(lastGeneratedReport)}
-                                className="min-h-[48px] p-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-2xs"
+                                className="min-h-[48px] p-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
                               >
                                 <HeartHandshake className="w-4 h-4" />
                                 <span>Estoy a salvo</span>
@@ -3295,13 +2649,6 @@ export default function App() {
                               3 fotos guiadas de tu casa
                             </h2>
                           </div>
-                          <button
-                            type="button"
-                            onClick={fillAllPreDemos}
-                            className="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg"
-                          >
-                            Auto-llenar demo
-                          </button>
                         </div>
 
                         <p className="text-xs text-slate-600 leading-relaxed">
@@ -3309,42 +2656,37 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                           revisa después desde su panel.
                         </p>
 
+                        <div className="space-y-2">
+                          <span className="block text-xs font-bold text-slate-600">Usa un caso real de ejemplo:</span>
+                          <CasosEjemplo
+                            modo="antes"
+                            activo={EJEMPLOS.find((e) => e.fotos[0] === preImages.facade)?.id}
+                            onElegir={elegirEjemplo}
+                          />
+                          <span className="block pt-1 text-xs font-bold text-slate-600">O sube las tuyas:</span>
+                        </div>
+
                         <div className="space-y-2.5">
                           <GuidedSlotCard
                             stepNum={1}
                             title="Fachada completa (frontal)"
                             hint="Incluye pisos superiores, voladizos y parapetos"
                             image={preImages.facade}
-                            annotationKey="pre_facade"
                             onFile={(e) => handleImageFile(e, 'facade')}
-                            onDemo={() =>
-                              setPreImages((prev) => ({
-                                ...prev,
-                                facade: TECHNICAL_SVGS.pre_facade
-                              }))
-                            }
                           />
                           <GuidedSlotCard
                             stepNum={2}
                             title="Muro portante y columna"
                             hint="Muestra el tipo de ladrillo y encuentro con viga"
                             image={preImages.wall}
-                            annotationKey="pre_wall"
                             onFile={(e) => handleImageFile(e, 'wall')}
-                            onDemo={() =>
-                              setPreImages((prev) => ({ ...prev, wall: TECHNICAL_SVGS.pre_wall }))
-                            }
                           />
                           <GuidedSlotCard
                             stepNum={3}
                             title="Techo / Losa aligerada"
                             hint="Enfoca viguetas, filtraciones o acero expuesto"
                             image={preImages.roof}
-                            annotationKey="pre_roof"
                             onFile={(e) => handleImageFile(e, 'roof')}
-                            onDemo={() =>
-                              setPreImages((prev) => ({ ...prev, roof: TECHNICAL_SVGS.pre_roof }))
-                            }
                           />
                         </div>
 
@@ -3544,7 +2886,7 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                           Analizando tu vivienda...
                         </h3>
                         <p className="text-xs text-slate-500">
-                          La IA revisa tus fotos y elige las normas del catálogo. Puede tardar unos segundos.
+                          La IA revisa tus fotos y elige las normas. La primera vez puede tardar hasta 1 minuto.
                         </p>
                       </div>
                     </div>
@@ -3555,20 +2897,16 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                       const currentReport =
                         savedReports.find((r) => r.id === lastGeneratedReport?.id) ||
                         lastGeneratedReport;
-                      const isSigned = Boolean(currentReport?.engineerReview);
+
 
                       return (
                         <div className="space-y-3">
                           <div
-                            className={`rounded-2xl p-4 text-white shadow-sm space-y-2 border-2 ${
-                              isSigned
-                                ? 'bg-emerald-800 border-emerald-900'
-                                : 'bg-slate-900 border-slate-800'
-                            }`}
+                            className="rounded-2xl p-4 text-white shadow-sm space-y-2 bg-slate-900"
                           >
                             <div className="flex items-center justify-between">
                               <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">
-{isSigned ? 'Revisado por un ingeniero' : 'Resultado preliminar de IA'}
+                                Resultado preliminar de IA
                               </span>
                               <span className="text-xs font-mono font-bold text-amber-300">
                                 {currentReport?.id}
@@ -3578,8 +2916,8 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                               {currentReport?.title}
                             </h2>
                             <p className="text-xs text-slate-200 leading-relaxed">
-                              {currentReport?.analisis?.guardado
-                                ? 'Tu caso está en la cola del ingeniero. Con cuenta ves su revisión en "Mis reportes".'
+                              {DEMO ? AVISO_DEMO : currentReport?.analisis?.guardado
+                                ? 'Tu caso está en la cola del ingeniero. Verás su revisión en "Mis reportes".'
                                 : 'No llegó al panel del ingeniero: guárdalo o vuelve a intentarlo.'}
                             </p>
                           </div>
@@ -3600,8 +2938,7 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                                 <ScanSearch className="w-3.5 h-3.5 text-slate-700" />
                                 <span>
-                                  {currentReport?.fotosEnviadas} fotos analizadas por {currentReport?.analisis?.proveedor} en{' '}
-                                  {currentReport?.segundos} s · las 3 guiadas:
+                                  Fotos analizadas: {currentReport?.fotosEnviadas}
                                 </span>
                               </span>
                               <div className="grid grid-cols-3 gap-1.5">
@@ -3610,31 +2947,27 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                                     key: 'pre_facade',
                                     title: '1. Fachada',
                                     img:
-                                      currentReport?.preImagesSnapshot?.facade ||
-                                      TECHNICAL_SVGS.pre_facade
+                                      currentReport?.preImagesSnapshot?.facade
                                   },
                                   {
                                     key: 'pre_wall',
                                     title: '2. Muros',
                                     img:
-                                      currentReport?.preImagesSnapshot?.wall ||
-                                      TECHNICAL_SVGS.pre_wall
+                                      currentReport?.preImagesSnapshot?.wall
                                   },
                                   {
                                     key: 'pre_roof',
                                     title: '3. Losa',
                                     img:
-                                      currentReport?.preImagesSnapshot?.roof ||
-                                      TECHNICAL_SVGS.pre_roof
+                                      currentReport?.preImagesSnapshot?.roof
                                   }
                                 ].map((thumb) => (
                                   <div
                                     key={thumb.key}
                                     className="rounded-lg border border-slate-200 overflow-hidden bg-slate-900"
                                   >
-                                    <ExplainablePhotoViewer
-                                      imageUrl={thumb.img}
-                                      annotationKey={thumb.key}
+                                    <Foto
+                                      src={thumb.img}
                                       compact
                                     />
                                     <span className="block text-[9px] font-bold text-center text-slate-700 bg-slate-50 py-1">
@@ -3645,7 +2978,7 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                               </div>
                             </div>
 
-                            {!isSigned && currentReport?.analisis && (
+                            {currentReport?.analisis && (
                               <div className="pt-2 border-t border-slate-100 space-y-2.5">
                                 <p className="text-xs text-slate-800 leading-relaxed">
                                   {currentReport.analisis.por_que}
@@ -3674,71 +3007,16 @@ La IA da un resultado preliminar al instante y un <strong>ingeniero civil</stron
                             )}
                           </div>
 
-                          {isSigned && (
-                            <div className="bg-emerald-50 border-2 border-emerald-600 rounded-2xl p-4 space-y-3">
-                              <div className="flex items-center gap-2">
-                                <FileCheck2 className="w-5 h-5 text-emerald-800 shrink-0" />
-                                <div>
-                                  <span className="text-[10px] font-extrabold uppercase text-emerald-800 block">
-                                    Respuesta Oficial del Ingeniero
-                                  </span>
-                                  <h4 className="text-xs font-extrabold text-slate-900">
-                                    {currentReport.engineerReview.verdict}
-                                  </h4>
-                                </div>
-                              </div>
-
-                              <p className="text-xs text-slate-800 bg-white p-3 rounded-xl border border-emerald-200 leading-relaxed">
-                                {currentReport.engineerReview.notes}
-                              </p>
-
-                              <div className="space-y-2">
-                                <span className="text-[11px] font-extrabold uppercase text-emerald-950 block">
-                                  Plan de Reforzamiento Recomendado:
-                                </span>
-                                {currentReport.engineerReview.actionPlan.map((act, i) => (
-                                  <div
-                                    key={i}
-                                    className="bg-white rounded-xl p-3 border border-emerald-200 space-y-1"
-                                  >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-[10px] font-extrabold uppercase bg-slate-900 text-white px-2 py-0.5 rounded">
-                                        {act.priority}
-                                      </span>
-                                      <span className="text-[11px] font-extrabold text-slate-700">
-                                        Costo: {act.cost}
-                                      </span>
-                                    </div>
-                                    <p className="text-xs font-extrabold text-slate-900">
-                                      {act.title}
-                                    </p>
-                                    <p className="text-[11px] text-slate-600">{act.detail}</p>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
                           <div className="space-y-2">
-                            <button
-                              type="button"
-                              onClick={() => downloadReportTextFile(currentReport, notify)}
-                              className="w-full min-h-[50px] py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs"
-                            >
-                              <Download className="w-4 h-4 text-emerald-400" />
-                              <span>
-Descargar reporte (.txt)
-                              </span>
-                            </button>
-
+                            <VerComoIngeniero reporte={currentReport} />
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
-                                onClick={() => setQrReportModal(currentReport)}
-                                className="min-h-[48px] p-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-1.5"
+                                onClick={() => imprimir(currentReport)}
+                                className="min-h-[48px] p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
                               >
-                                <QrCode className="w-4 h-4 text-slate-700" />
-                                <span>Ficha QR / PDF</span>
+                                <Download className="w-4 h-4" />
+                                <span>Informe PDF</span>
                               </button>
                               <button
                                 type="button"
@@ -3746,10 +3024,10 @@ Descargar reporte (.txt)
                                   setActiveTab('reportes');
                                   setFlowMode('home');
                                 }}
-                                className="min-h-[48px] p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-1.5"
+                                className="min-h-[48px] p-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-1.5"
                               >
-                                <ClipboardList className="w-4 h-4 text-slate-700" />
-                                <span>Ver en Historial</span>
+                                <ClipboardList className="w-4 h-4" />
+                                <span>Mis reportes</span>
                               </button>
                             </div>
                           </div>
@@ -3951,10 +3229,10 @@ Descargar reporte (.txt)
               <div className="flex items-center justify-between px-1">
                 <div>
                   <h2 className="text-base font-extrabold text-slate-900">
-                    Mis Reportes y Dictámenes
+                    Mis reportes
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Guardados en este celular. Con cuenta ves la revisión del ingeniero
+                    Guardados en este navegador, con la revisión del ingeniero
                   </p>
                 </div>
                 <span className="text-xs font-bold bg-slate-200 text-slate-800 px-2.5 py-1 rounded-full">
@@ -4066,45 +3344,13 @@ Descargar reporte (.txt)
                           </div>
                         )}
 
-                        {rep.engineerReview && (
-                          <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3 space-y-2">
-                            <div className="flex items-center gap-1.5 text-emerald-900">
-                              <FileCheck2 className="w-4 h-4 shrink-0" />
-                              <span className="text-xs font-extrabold">
-                                {rep.engineerReview.engineerName} ({rep.engineerReview.cipCode})
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-800 leading-relaxed">
-                              {rep.engineerReview.notes}
-                            </p>
-                            <div className="space-y-1.5 pt-1">
-                              {rep.engineerReview.actionPlan.map((a, idx) => (
-                                <div
-                                  key={idx}
-                                  className="bg-white rounded-lg p-2 border border-emerald-200 text-[11px]"
-                                >
-                                  <span className="font-extrabold text-slate-900 block">
-                                    {a.priority}: {a.title} ({a.cost})
-                                  </span>
-                                  <span className="text-slate-600">{a.detail}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {!rep.engineerReview && (
-                          <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-3 leading-relaxed">
+                                                  <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-3 leading-relaxed">
                             {rep.summary}
                           </p>
-                        )}
 
                         {rep.type === 'DESPUÉS' && rep.evidenceImg && (
-                          <ExplainablePhotoViewer
-                            imageUrl={rep.evidenceImg}
-                            annotationKey={rep.detectionKey || 'diagonal_x'}
-                            customBoxes={rep.customBoxes}
-                            badgeTitle="Evidencia Gráfica Analizada por IA"
+                          <Foto
+                            src={rep.evidenceImg}
                           />
                         )}
 
@@ -4119,9 +3365,8 @@ Descargar reporte (.txt)
                                 key={item.key}
                                 className="rounded-lg border border-slate-200 overflow-hidden bg-white"
                               >
-                                <ExplainablePhotoViewer
-                                  imageUrl={item.img}
-                                  annotationKey={item.key}
+                                <Foto
+                                  src={item.img}
                                   compact
                                 />
                                 <span className="block text-[9px] font-bold text-center text-slate-700 py-0.5 bg-slate-50">
@@ -4132,31 +3377,24 @@ Descargar reporte (.txt)
                           </div>
                         )}
 
-                        <div className="space-y-1.5">
-                          <button
-                            type="button"
-                            onClick={() => downloadReportTextFile(rep, notify)}
-                            className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
-                          >
-                            <Download className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>Descargar Reporte ({rep.id})</span>
-                          </button>
+                        <div className="space-y-2">
+                          <VerComoIngeniero reporte={rep} />
                           <div className="grid grid-cols-2 gap-2">
                             <button
                               type="button"
-                              onClick={() => setQrReportModal(rep)}
-                              className="min-h-[44px] py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-1.5"
+                              onClick={() => imprimir(rep)}
+                              className="min-h-[48px] p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
                             >
-                              <QrCode className="w-3.5 h-3.5" />
-                              <span>Ficha QR / PDF</span>
+                              <Download className="w-4 h-4" />
+                              <span>Informe PDF</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => openQuickSafetyAlert(rep)}
-                              className="min-h-[44px] py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
+                              className="min-h-[48px] p-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
                             >
-                              <HeartHandshake className="w-3.5 h-3.5" />
-                              <span>Aviso Familiar</span>
+                              <HeartHandshake className="w-4 h-4" />
+                              <span>Estoy a salvo</span>
                             </button>
                           </div>
                         </div>
@@ -4253,7 +3491,7 @@ Descargar reporte (.txt)
                     { key: 'linterna', label: 'Linterna LED (no usar velas ni fósforos)' },
                     { key: 'botiquin', label: 'Botiquín de primeros auxilios y medicinas' },
                     { key: 'silbato', label: 'Silbato de emergencia para ubicación' },
-                    { key: 'documentos', label: 'Copia de DNI y ficha QR de vivienda' }
+                    { key: 'documentos', label: 'Copia de DNI e informe de tu vivienda' }
                   ].map((item) => {
                     const checked = emergencyBag[item.key];
                     return (
@@ -4388,16 +3626,6 @@ Descargar reporte (.txt)
           />
         )}
 
-        <TechnicalQRModal
-          report={qrReportModal}
-          onDownload={() => downloadReportTextFile(qrReportModal, notify)}
-          onPrint={() => {
-            notify('Abriendo diálogo de impresión PDF...');
-            setTimeout(() => window.print(), 300);
-          }}
-          onClose={() => setQrReportModal(null)}
-        />
-
         <QuickSafetyModal
           safetyModalData={safetyModalData}
           choice={safetyMessageChoice}
@@ -4406,6 +3634,7 @@ Descargar reporte (.txt)
           onCopy={handleCopySafetyText}
           onClose={() => setSafetyModalData(null)}
         />
+        {informe}
       </div>
     </div>
   );

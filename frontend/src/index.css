@@ -1,1 +1,10 @@
 @import "tailwindcss";
+
+/* Informe PDF (Informe.jsx): solo existe al imprimir */
+.informe { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body > *:not(.informe) { display: none !important; }
+  .informe { display: block; }
+  .informe-nivel { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
