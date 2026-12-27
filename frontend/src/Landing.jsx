@@ -7,17 +7,14 @@ import { API_URL } from './comun.jsx'
 import { EJEMPLOS } from './demo.js'
 import { DEMO } from './supabase.js'
 import {
-  Activity, AlertTriangle, ArrowRight, Download, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
-  Monitor, PlayCircle, Siren, Smartphone, UserCheck,
+  Activity, AlertTriangle, ArrowRight, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
+  Monitor, Siren, Smartphone, UserCheck,
 } from 'lucide-react'
 
 const DEMO_USUARIO = import.meta.env.VITE_DEMO_USUARIO
 const DEMO_CLAVE = import.meta.env.VITE_DEMO_CLAVE
-const VIDEO_URL = import.meta.env.VITE_VIDEO_URL || 'https://youtu.be/9jeXSmXIQqg'
 // Vacío = la landing vive dentro de la app (/demo); en su propio sitio apunta a la app publicada
 const APP_URL = import.meta.env.VITE_APP_URL || ''
-// URL del APK de Android (TWA de PWABuilder); vacío = no se muestra el botón
-const APK_URL = import.meta.env.VITE_APK_URL
 
 const SECCIONES = [['problema', 'Por qué importa'], ['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['ingeniero', 'Panel del ingeniero'], ['tecnologia', 'Tecnología'],
   ...(DEMO ? [] : [['en-vivo', 'En vivo']]), ['pruebalo', 'Guía de prueba'], ['equipo', 'Equipo']]
@@ -421,25 +418,8 @@ function Pruebalo() {
         Los casos de ejemplo responden al instante con el análisis que la IA dio a esas fotos. También puedes subir una foto propia:
         se analiza en vivo y la primera puede tardar hasta 1 minuto.
       </p>
-      {APK_URL && (
-        <div className="mb-6 flex flex-wrap items-center gap-5 rounded-3xl bg-white p-6 text-slate-900">
-          {/* qr-apk.png apunta a https://sismotriaje-landing.onrender.com/sismotriaje.apk */}
-          <img src="/qr-apk.png" alt="Código QR para descargar el APK de Android" className="h-32 w-32 rounded-2xl ring-1 ring-slate-200 p-1.5"
-            onError={(ev) => { ev.currentTarget.style.display = 'none' }} />
-          <div className="space-y-2">
-            <p className="flex items-center gap-2 text-sm font-semibold text-blue-700">
-              <Smartphone className="h-5 w-5" aria-hidden="true" /> Prueba en el celular
-            </p>
-            <h3 className="text-2xl font-bold">Instala la app de Android (APK)</h3>
-            <p className="text-slate-600">Escanea el QR con la cámara o descárgala aquí. Al instalar, permite "orígenes desconocidos".</p>
-            <a href={APK_URL} download className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 font-semibold text-white">
-              <Download className="h-5 w-5" aria-hidden="true" /> Descargar APK
-            </a>
-          </div>
-        </div>
-      )}
       <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-300">
-        <Monitor className="h-5 w-5" aria-hidden="true" /> Prueba en la PC (versión de navegador)
+        <Monitor className="h-5 w-5" aria-hidden="true" /> Ábrela en el navegador, en celular o PC
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         <a href={`${APP_URL}/`} className="group rounded-3xl bg-white/5 p-7 ring-1 ring-white/15 transition hover:-translate-y-0.5">
@@ -461,13 +441,16 @@ function Pruebalo() {
           </span>
         </a>
       </div>
-      <div className="mt-6 flex flex-wrap items-center gap-6">
-        {VIDEO_URL && (
-          <a href={VIDEO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-amber-300 underline">
-            <PlayCircle className="h-5 w-5" aria-hidden="true" /> Ver el video (2 minutos)
-          </a>
-        )}
-      </div>
+      <figure className="mt-10">
+        <video controls preload="none" poster="/demo-portada.jpg" className="aspect-video w-full rounded-3xl ring-1 ring-white/15"
+          aria-label="Video del recorrido completo, con textos en pantalla y música, sin voz">
+          <source src="/demo.mp4" type="video/mp4" />
+        </video>
+        <figcaption className="mt-3 text-sm text-slate-400">
+          Recorrido completo en 1 minuto y 14 segundos.{' '}
+          <a href="https://github.com/Jherson-C/SismoTriaje#5-componentes-y-licencias" target="_blank" rel="noreferrer" className="underline">Créditos de las fotos y código</a>
+        </figcaption>
+      </figure>
     </SeccionOscura>
   )
 }
