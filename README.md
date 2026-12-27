@@ -8,7 +8,7 @@ Asistente de evaluación sísmica de viviendas. Una familia fotografía su casa:
 [Presentación](https://sismotriaje-landing.onrender.com) ·
 [Video, 1:14](https://sismotriaje-landing.onrender.com/demo.mp4)
 
-No pide cuenta, ni instalar nada, ni claves. Quedó entre los 5 primeros de ConstruThon 2026 (equipo CT-097).
+No pide cuenta, ni instalar nada, ni claves. Proyecto de ConstruThon 2026 (equipo CT-097).
 
 ![Recorrido: el ciudadano envía un caso, ve el resultado y el ingeniero lo revisa](docs/img/recorrido.gif)
 
