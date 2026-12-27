@@ -1,25 +1,26 @@
-// Landing para el jurado (/demo): qué es, ejemplo de resultado, cómo funciona, tecnología, métricas en vivo y cómo probarla.
-// Datos de prueba por variables de entorno (Vercel), no en el código: VITE_DEMO_USUARIO, VITE_DEMO_CLAVE, VITE_VIDEO_URL.
+// Landing (/demo): qué es, cómo funciona, tecnología y cómo probarla.
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import LogoSismo from './LogoSismo.jsx'
+import { API_URL } from './comun.jsx'
+import { EJEMPLOS } from './demo.js'
+import { DEMO } from './supabase.js'
 import {
   Activity, AlertTriangle, ArrowRight, Download, BrainCircuit, Camera, CheckCircle2, ClipboardCheck, HardHat, Home,
   Monitor, PlayCircle, Siren, Smartphone, UserCheck,
 } from 'lucide-react'
 
-const API_URL = import.meta.env.VITE_API_URL
 const DEMO_USUARIO = import.meta.env.VITE_DEMO_USUARIO
 const DEMO_CLAVE = import.meta.env.VITE_DEMO_CLAVE
-const VIDEO_URL = import.meta.env.VITE_VIDEO_URL
-// Vacío = la landing vive dentro de la app (/demo); en Netlify apunta a la app publicada
+const VIDEO_URL = import.meta.env.VITE_VIDEO_URL || 'https://youtu.be/9jeXSmXIQqg'
+// Vacío = la landing vive dentro de la app (/demo); en su propio sitio apunta a la app publicada
 const APP_URL = import.meta.env.VITE_APP_URL || ''
 // URL del APK de Android (TWA de PWABuilder); vacío = no se muestra el botón
 const APK_URL = import.meta.env.VITE_APK_URL
 
 const SECCIONES = [['problema', 'Por qué importa'], ['como', 'Cómo funciona'], ['momentos', 'Antes y después'], ['ingeniero', 'Panel del ingeniero'], ['tecnologia', 'Tecnología'],
-  ['en-vivo', 'En vivo'], ['pruebalo', 'Guía de prueba'], ['equipo', 'Equipo']]
+  ...(DEMO ? [] : [['en-vivo', 'En vivo']]), ['pruebalo', 'Guía de prueba'], ['equipo', 'Equipo']]
 
 export default function Landing() {
   return (
@@ -32,13 +33,13 @@ export default function Landing() {
         <Momentos />
         <PanelDelIngeniero />
         <Tecnologia />
-        <EnVivo />
+        {!DEMO && <EnVivo />}
         <Pruebalo />
         <Equipo />
         <Limites />
       </main>
       <footer className="border-t border-stone-200 py-8 text-center text-sm text-slate-500">
-        SismoTriaje · ConstruThon 2026 · Equipo CT-097 · Triaje preliminar: no reemplaza la inspección de un ingeniero.
+        SismoTriaje · ConstruThon 2026 · Equipo CT-097 · Evaluación preliminar: no reemplaza la inspección de un ingeniero.
       </footer>
     </div>
   )
@@ -61,6 +62,8 @@ function Navegacion() {
   )
 }
 
+const PORTADA = EJEMPLOS[0]
+
 function Portada() {
   return (
     <section id="inicio" className="relative overflow-clip">
@@ -68,12 +71,12 @@ function Portada() {
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-amber-200/40 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-40 h-[28rem] w-[28rem] rounded-full bg-blue-200/40 blur-3xl" />
 
-      <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-16 md:pt-24">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-16 md:pt-24 lg:grid-cols-[3fr_2fr]">
         <div>
           <p className="text-sm font-medium text-slate-500">ConstruThon 2026 · Equipo CT-097</p>
-          <h1 className="mt-3 text-6xl font-black tracking-tight md:text-8xl">SismoTriaje</h1>
+          <h1 className="mt-3 text-5xl font-black tracking-tight sm:text-6xl md:text-7xl">SismoTriaje</h1>
           <p className="mt-5 text-2xl font-semibold leading-snug md:text-3xl">
-            Triaje sísmico con IA<br />para las viviendas del Perú
+            Asistente de evaluación sísmica<br />para las viviendas del Perú
           </p>
           <p className="mt-5 max-w-xl text-lg text-slate-600">
             Fotografía tu casa <b className="text-slate-900">antes</b> de un sismo para saber qué reforzar, o{' '}
@@ -89,6 +92,16 @@ function Portada() {
             </a>
           </div>
         </div>
+        <figure>
+          <img src={PORTADA.fotos[0]} alt="Muro interior con grietas en forma de X después de un sismo"
+            className="aspect-[4/5] w-full rounded-3xl object-cover shadow-xl" />
+          <figcaption className="mt-3 text-sm text-slate-600">
+            <b className="text-red-700">Daño {PORTADA.ia.nivel}.</b> Así clasificó la IA esta foto real.{' '}
+            <a href={PORTADA.credito.url} target="_blank" rel="noreferrer" className="underline">
+              Foto: {PORTADA.credito.autor} ({PORTADA.credito.licencia})
+            </a>
+          </figcaption>
+        </figure>
       </div>
     </section>
   )
@@ -298,7 +311,7 @@ function PanelDelIngeniero() {
           </ul>
           <p className="mt-6 rounded-2xl bg-white/10 p-4 text-sm text-slate-200">
             El ciudadano ve en "Mis reportes" si el ingeniero confirmó o corrigió a la IA y su nota. El panel guarda ambos niveles
-            (IA e ingeniero), así se mide cuánto acierta la IA. Solo entran cuentas de ingeniero creadas por un administrador.
+            (IA e ingeniero), así se mide cuánto acierta la IA. En la versión completa solo entran cuentas de ingeniero creadas por un administrador.
           </p>
         </div>
       </div>
@@ -313,8 +326,8 @@ function Tecnologia() {
     ['Catálogo del RNE', 'Normas E.030 · E.060 · E.070 · E.080', 'La IA solo elige de esta lista: no puede inventar una norma.'],
     ['Fórmula de prioridad', 'Reglas fijas', 'Prioridad 0–100 con cada motivo a la vista. No la decide la IA.'],
     ['FastAPI en Render', 'Backend', 'Valida las fotos, les quita los metadatos y limita los envíos por IP.'],
-    ['Supabase', 'Base de datos y tiempo real', 'Los casos llegan al instante al panel; fotos en un bucket privado.'],
-    ['React + PWA en Netlify', 'App web instalable', 'Funciona en cualquier celular (Android o iPhone) desde el navegador.'],
+    ['Supabase', 'Base de datos y tiempo real', 'Versión completa: casos al instante en el panel y fotos en un bucket privado. La demo no lo necesita.'],
+    ['React + PWA', 'App web instalable', 'Funciona en cualquier celular (Android o iPhone) desde el navegador.'],
     ['Leaflet + OpenStreetMap', 'Mapa', 'Ubicación opcional y redondeada a ~100 m para priorizar zonas.'],
   ]
   return (
@@ -371,22 +384,20 @@ function EnVivo() {
   )
 }
 
-// Guía para el jurado: cada paso dice qué hacer y qué se debe ver
+// Cada paso dice qué hacer y qué se debe ver
 const GUIA = [
   ['Ciudadano · Después del sismo', [
-    'En el celular instala el APK (QR, Android); en la PC usa la versión de navegador. Toca DESPUÉS.',
-    'Toma o sube una foto de un muro con grietas, o usa la muestra "Grieta en X".',
-    'Responde las preguntas (personas dentro, gas, inclinación, puertas) y toca "Obtener dictamen".',
-  ], 'Semáforo, prioridad 0–100 con cada motivo, qué vio la IA, por qué y la norma E.0xx que aplica.'],
-  ['Ciudadano · Antes del sismo', [
-    'Toca ANTES y agrega 3 fotos de tu casa (o "Auto-llenar demo").',
-    'Indica si se autoconstruyó, el material y los pisos, y toca "Analizar".',
-  ], 'Vulnerabilidad baja, media o alta y un plan: qué reforzar y su costo relativo.'],
+    'Abre la app y elige "Grieta en X" en los casos reales.',
+    'Revisa las preguntas de seguridad y toca "Obtener resultado".',
+  ], 'Semáforo, prioridad 0–100 con cada motivo, qué vio la IA, por qué y la norma que aplica.'],
   ['Ingeniero · Panel', [
-    'Abre el panel en el navegador de la PC con la cuenta de prueba.',
-    'Tu caso aparece en la cola al instante, ordenado por prioridad y en el mapa.',
-    'Ábrelo, mira las fotos y confirma o corrige el nivel de la IA con una nota.',
-  ], 'El caso pasa a "revisado" y en "En vivo" suben los revisados y el acuerdo IA–ingeniero.'],
+    'En el resultado toca "Revisar este caso como ingeniero".',
+    'Mira las fotos, confirma o corrige el nivel, escribe una nota y valida.',
+  ], 'El caso pasa a "revisado" y el ciudadano recibe la respuesta en "Mis reportes".'],
+  ['Ciudadano · Antes del sismo', [
+    'Elige "Vivienda autoconstruida" o "Casa de tapial".',
+    'Completa la ficha y toca "Analizar". Descarga el informe en PDF.',
+  ], 'Vulnerabilidad baja, media o alta y un plan: qué reforzar y su costo relativo.'],
 ]
 
 function Pruebalo() {
@@ -407,8 +418,8 @@ function Pruebalo() {
         ))}
       </ol>
       <p className="mb-6 text-sm text-slate-400">
-        Opcional: en la app crea una cuenta (solo correo) antes de enviar; en "Mis reportes" verás la revisión del ingeniero.
-        El servidor gratuito se duerme: el primer análisis puede tardar hasta 1 minuto.
+        Los casos de ejemplo responden al instante con el análisis que la IA dio a esas fotos. También puedes subir una foto propia:
+        se analiza en vivo y la primera puede tardar hasta 1 minuto.
       </p>
       {APK_URL && (
         <div className="mb-6 flex flex-wrap items-center gap-5 rounded-3xl bg-white p-6 text-slate-900">
@@ -434,7 +445,7 @@ function Pruebalo() {
         <a href={`${APP_URL}/`} className="group rounded-3xl bg-white/5 p-7 ring-1 ring-white/15 transition hover:-translate-y-0.5">
           <Monitor className="h-10 w-10 text-blue-300" aria-hidden="true" />
           <h3 className="mt-4 text-2xl font-bold">Soy ciudadano</h3>
-          <p className="mt-1 text-slate-300">Versión de navegador. Cuenta opcional: sube una foto de un muro o fachada, o usa una muestra.</p>
+          <p className="mt-1 text-slate-300">Elige un caso real o sube la foto de un muro o fachada. Sin cuenta.</p>
           <span className="mt-4 inline-flex items-center gap-2 font-semibold text-blue-300">
             Abrir en el navegador <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
           </span>
@@ -444,7 +455,7 @@ function Pruebalo() {
           <h3 className="mt-4 text-2xl font-bold">Soy ingeniero</h3>
           {DEMO_USUARIO
             ? <p className="mt-1 text-slate-300">Panel en el navegador. Cuenta de prueba: <b className="text-white">{DEMO_USUARIO}</b> · clave <b className="text-white">{DEMO_CLAVE}</b></p>
-            : <p className="mt-1 text-slate-300">Panel en el navegador. La cuenta de prueba está en el README del repositorio.</p>}
+            : <p className="mt-1 text-slate-300">Cola por prioridad, mapa y validación de casos. {DEMO && 'Sin cuenta ni contraseña.'}</p>}
           <span className="mt-4 inline-flex items-center gap-2 font-semibold text-amber-300">
             Abrir el panel <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
           </span>
@@ -453,7 +464,7 @@ function Pruebalo() {
       <div className="mt-6 flex flex-wrap items-center gap-6">
         {VIDEO_URL && (
           <a href={VIDEO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-amber-300 underline">
-            <PlayCircle className="h-5 w-5" aria-hidden="true" /> Ver el video de 3 minutos
+            <PlayCircle className="h-5 w-5" aria-hidden="true" /> Ver el video (2 minutos)
           </a>
         )}
       </div>
@@ -487,15 +498,16 @@ function Limites() {
       <div className="rounded-3xl bg-amber-50 p-6 ring-1 ring-amber-200">
         <h2 className="flex items-center gap-2 font-bold text-amber-900"><AlertTriangle className="h-5 w-5" aria-hidden="true" /> Límites</h2>
         <p className="mt-2 text-sm text-amber-900">
-          Es un triaje preliminar, no un dictamen: una foto no muestra el acero interno ni el suelo.
+          Es una evaluación preliminar, no un dictamen: una foto no muestra el acero interno ni el suelo.
           Siempre recomienda la inspección de un ingeniero colegiado.
         </p>
       </div>
       <div className="rounded-3xl border border-stone-200 bg-white p-6">
         <h2 className="flex items-center gap-2 font-bold"><CheckCircle2 className="h-5 w-5 text-green-700" aria-hidden="true" /> Privacidad</h2>
         <p className="mt-2 text-sm text-slate-600">
-          El ciudadano puede usarla sin cuenta; si crea una, solo se pide su correo. Ubicación opcional y redondeada
-          a ~100 m, fotos sin metadatos y visibles solo para el ingeniero.
+          {DEMO
+            ? 'La demo no pide cuenta: tus casos quedan en tu navegador. Si subes una foto propia, se envía al servidor y a un proveedor de IA (Groq o Google Gemini) para analizarla; no subas fotos con personas ni documentos.'
+            : 'El ciudadano puede usarla sin cuenta; si crea una, solo se pide su correo. Ubicación opcional y redondeada a ~100 m, fotos sin metadatos y visibles solo para el ingeniero.'}
         </p>
       </div>
     </section>

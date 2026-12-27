@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
+    "build:web": "vite build && mkdir -p dist/panel dist/demo && cp dist/index.html dist/panel/ && cp dist/index.html dist/demo/",
+    "test": "node --test src/",
     "lint": "oxlint",
     "preview": "vite preview --host",
     "build:landing": "vite build --mode landing --outDir dist-landing --emptyOutDir",

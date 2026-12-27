@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     VitePWA({
-      // La landing (Netlify) no es app: su service worker se borra solo para que nadie vea una versión vieja
+      // La landing publicada no es app: su service worker se borra solo para que nadie vea una versión vieja
       selfDestroying: mode === 'landing' || mode === 'apk', // en el APK los archivos ya vienen dentro: sin caché vieja
       // 'prompt': no recargar la app a mitad de un reporte ('autoUpdate' perdería la foto)
       registerType: 'prompt',
